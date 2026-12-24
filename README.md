@@ -43,11 +43,32 @@ Temperature: 150.5°F
 - GPU polling costs about a tenth of what it did
 - Runs on .NET 10
 
+**Fixed**
+
+- Editing a saved custom runner no longer crashes or loses its frames
+- Custom runner names and profiles can no longer delete files outside their own folder
+- A damaged settings file no longer stops the app from starting
+- Changing the theme no longer replaces your custom runner
+- The mini-game no longer writes to disk continuously after a new record
+
 On the development laptop (16 threads, under heavy load) the app settles at about 0.85% of one core and 30 MB of RAM.
 
 ## Install
 
-There is no download yet, so build it from source. You need Windows 10 version 2004 or later and the .NET 10 SDK:
+You need 64-bit Windows 10 version 2004 or later. .NET is included.
+
+1. Download `RunCat365-win-x64.zip` from the [latest release](https://github.com/AyushAgarwal526/runcat/releases/latest).
+2. Unzip it into a folder you'll keep, such as `%LOCALAPPDATA%\Programs\RunCat365`.
+3. Run `RunCat 365.exe`.
+4. To start it at login, right-click the cat and choose **Settings > Launch at startup**.
+
+The `.exe` isn't code-signed, so Windows may show a SmartScreen warning. Each release lists a SHA-256 checksum you can compare with `Get-FileHash`. If you'd rather not run a downloaded file, build it yourself.
+
+If you can't see the cat, look behind the `^` arrow near the clock and drag it onto the taskbar.
+
+### Build from source
+
+Install the .NET 10 SDK:
 
 ```powershell
 winget install Microsoft.DotNet.SDK.10
@@ -62,15 +83,12 @@ dotnet publish RunCat365/RunCat365.csproj -c Release -r win-x64 -p:Platform=x64 
   -o "$env:LOCALAPPDATA\Programs\RunCat365"
 ```
 
-Then run `RunCat 365.exe` from `%LOCALAPPDATA%\Programs\RunCat365`. To start it at login, right-click the cat and choose **Settings > Launch at startup**.
-
-If you can't see the cat, look behind the `^` arrow near the clock and drag it onto the taskbar.
-
 To update, exit RunCat, pull the latest code and run the same command again.
 
 ## Good to know
 
-- The `.exe` is about 137 MB because it includes .NET. Rebuild it from time to time to pick up .NET security fixes.
+- RunCat makes no internet requests and doesn't need administrator rights.
+- The `.exe` is about 137 MB because it includes .NET. That copy of .NET is only updated when you install a newer build.
 - GPU stats refresh every 5 seconds, or every second when the cat's speed follows the GPU.
 - The temperature comes from a Windows counter that often reports a fixed value instead of a real sensor. Later versions of RunCat 365 removed it.
 - Only one copy of RunCat can run at a time.
