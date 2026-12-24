@@ -135,9 +135,6 @@
   <data name="Menu_EndlessGame" xml:space="preserve">
     <value>Juego Sin Fin</value>
   </data>
-  <data name="Menu_Information" xml:space="preserve">
-    <value>Información</value>
-  </data>
   <data name="Menu_OpenProjectPage" xml:space="preserve">
     <value>Abrir página del proyecto</value>
   </data>
@@ -192,50 +189,17 @@
   <data name="SystemInfo_CPU" xml:space="preserve">
     <value>CPU</value>
   </data>
-  <data name="SystemInfo_User" xml:space="preserve">
-    <value>Usuario</value>
-  </data>
-  <data name="SystemInfo_Kernel" xml:space="preserve">
-    <value>Núcleo</value>
-  </data>
-  <data name="SystemInfo_Available" xml:space="preserve">
-    <value>Disponible</value>
-  </data>
   <data name="SystemInfo_GPU" xml:space="preserve">
     <value>GPU</value>
-  </data>
-  <data name="SystemInfo_Average" xml:space="preserve">
-    <value>Promedio</value>
-  </data>
-  <data name="SystemInfo_Maximum" xml:space="preserve">
-    <value>Máximo</value>
   </data>
   <data name="SystemInfo_Memory" xml:space="preserve">
     <value>Memoria</value>
   </data>
-  <data name="SystemInfo_Total" xml:space="preserve">
-    <value>Total</value>
-  </data>
-  <data name="SystemInfo_Used" xml:space="preserve">
-    <value>Usado</value>
-  </data>
-  <data name="SystemInfo_Storage" xml:space="preserve">
-    <value>Almacenamiento</value>
-  </data>
-  <data name="SystemInfo_DriveC" xml:space="preserve">
-    <value>Disco C</value>
-  </data>
-  <data name="SystemInfo_DriveD" xml:space="preserve">
-    <value>Disco D</value>
+  <data name="SystemInfo_Drive" xml:space="preserve">
+    <value>Disco {0}</value>
   </data>
   <data name="SystemInfo_Network" xml:space="preserve">
     <value>Red</value>
-  </data>
-  <data name="SystemInfo_Sent" xml:space="preserve">
-    <value>Enviado</value>
-  </data>
-  <data name="SystemInfo_Received" xml:space="preserve">
-    <value>Recibido</value>
   </data>
   <data name="Message_CPUUsageUnavailable" xml:space="preserve">
     <value>No se pudo obtener el uso de la CPU. No es posible actualizar la velocidad del corredor.</value>
@@ -308,5 +272,8 @@
   </data>
   <data name="CustomRunner_SaveFailed" xml:space="preserve">
     <value>No se pudo guardar el runner. Comprueba el espacio libre en disco e inténtalo de nuevo.</value>
+  </data>
+  <data name="SystemInfo_Fans" xml:space="preserve">
+    <value>Ventiladores</value>
   </data>
 </root>

@@ -20,9 +20,6 @@ namespace RunCat365
     struct CPUInfo
     {
         internal float Total { get; set; }
-        internal float User { get; set; }
-        internal float Kernel { get; set; }
-        internal float Idle { get; set; }
     }
 
     internal static class CPUInfoExtension
@@ -32,16 +29,9 @@ namespace RunCat365
             return $"{Strings.SystemInfo_CPU}: {cpuInfo.Total:f1}%";
         }
 
-        internal static List<string> GenerateIndicator(this CPUInfo cpuInfo)
+        internal static SystemInfoRow ToRow(this CPUInfo cpuInfo)
         {
-            var resultLines = new List<string>
-            {
-                TreeFormatter.CreateRoot($"{Strings.SystemInfo_CPU}: {cpuInfo.Total:f1}%"),
-                TreeFormatter.CreateNode($"{Strings.SystemInfo_User}: {cpuInfo.User:f1}%", false),
-                TreeFormatter.CreateNode($"{Strings.SystemInfo_Kernel}: {cpuInfo.Kernel:f1}%", false),
-                TreeFormatter.CreateNode($"{Strings.SystemInfo_Available}: {cpuInfo.Idle:f1}%", true)
-            };
-            return resultLines;
+            return new(Strings.SystemInfo_CPU, $"{cpuInfo.Total:f0}%", cpuInfo.Total);
         }
     }
 
@@ -67,17 +57,13 @@ namespace RunCat365
             if (elapsedTime <= 0) return;
 
             var idle = 100f * (idleTime - lastIdleTime) / elapsedTime;
-            var user = 100f * (userTime - lastUserTime) / elapsedTime;
             lastIdleTime = idleTime;
             lastKernelTime = kernelTimeWithIdle;
             lastUserTime = userTime;
 
             var cpuInfo = new CPUInfo
             {
-                Total = Math.Max(0, 100 - idle),
-                User = user,
-                Kernel = Math.Max(0, 100 - idle - user),
-                Idle = idle,
+                Total = Math.Max(0, 100 - idle)
             };
 
             cpuInfoList.Add(cpuInfo);
@@ -93,10 +79,7 @@ namespace RunCat365
 
             return new CPUInfo
             {
-                Total = cpuInfoList.Average(x => x.Total),
-                User = cpuInfoList.Average(x => x.User),
-                Kernel = cpuInfoList.Average(x => x.Kernel),
-                Idle = cpuInfoList.Average(x => x.Idle)
+                Total = cpuInfoList.Average(x => x.Total)
             };
         }
 

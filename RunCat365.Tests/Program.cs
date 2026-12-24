@@ -30,9 +30,9 @@ Check(CountAlerts(95, 60) == 1, "One alert per high load episode");
 Check(CountAlerts(80, 5) + CountAlerts(95, 60) == 0, "A small dip does not alert again");
 Check(CountAlerts(60, 5) + CountAlerts(95, 60) == 1, "Alerts again after recovering");
 
-var tooltip = string.Join("\n", "CPU: 100.0%", "GPU: 100.0%", "Memory: 100%", "Network: ↑1023.99 KB/s ↓1023.99 KB/s", "Top Process: ApplicationFrameHost 100.0%");
+var tooltip = string.Join("\n", "CPU: 100.0%", "GPU: 100.0%", "Memory: 100%", "Network: ↑1023.99 KB/s ↓1023.99 KB/s", "Top Process: chrome 100.0%");
 Check(ContextMenuManager.FitNotifyIconText(tooltip) == tooltip, $"A full tooltip fits: {tooltip.Length} characters");
-Check(ContextMenuManager.FitNotifyIconText($"{tooltip}\nTemperature: 152.3°F") == tooltip, "An overflowing tooltip drops whole lines");
+Check(ContextMenuManager.FitNotifyIconText($"{tooltip}\n152.3°F · CPU 12000  GPU 12000 RPM") == tooltip, "An overflowing tooltip drops whole lines");
 
 var testRoot = Directory.CreateTempSubdirectory("RunCat365Tests").FullName;
 var runnersPath = Path.Combine(testRoot, "app", "CustomRunners");
@@ -59,6 +59,16 @@ File.WriteAllText(profilesPath, """[null, {"name": null}, {"name": "empty", "fra
 Check(CanFind("good"), "Broken profile entries are skipped");
 Directory.Delete(testRoot, true);
 
+var storageRepository = new StorageRepository();
+storageRepository.Update();
+var driveLetters = storageRepository.Get().Select(info => info.DriveLetter).ToList();
+Check(driveLetters.Contains(Environment.SystemDirectory[..1]), $"Lists the drives: {string.Join(", ", driveLetters)}");
+
+var fanRepository = new FanRepository();
+fanRepository.Update();
+var fanInfo = fanRepository.Get();
+Check(fanInfo is null || fanInfo.Value.CPUFanSpeed is null or (>= 0 and < 20000), $"Fan speed is plausible or unavailable: {fanInfo?.GetText() ?? "unavailable"}");
+
 var processRepository = new ProcessRepository();
 processRepository.Update();
 Check(processRepository.Get() is null, "No top process before a second sample");
@@ -76,7 +86,6 @@ self.Refresh();
 var ownLoad = 100 * (self.TotalProcessorTime - ownCPUTime) / stopwatch.Elapsed / Environment.ProcessorCount;
 var cpuInfo = cpuRepository.Get();
 Check(cpuInfo.Total is > 45 and <= 100, $"Total CPU includes the test load: {cpuInfo.Total:f1}%");
-Check(Math.Abs(cpuInfo.User + cpuInfo.Kernel + cpuInfo.Idle - 100) < 0.1f, "User, kernel and idle add up to 100%");
 var topProcess = processRepository.Get();
 Check(topProcess?.Load > ownLoad - 3, $"Finds the busiest process: {topProcess?.Name} {topProcess?.Load:f1}%, this test {ownLoad:f1}%");
 Check(topProcess?.Name != self.ProcessName || Math.Abs(topProcess.Value.Load - ownLoad) < 3, "Matches the load Windows reports for this test");

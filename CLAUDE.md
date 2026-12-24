@@ -30,7 +30,7 @@ Windows Forms application (.NET 10.0 / C#) distributed via the Microsoft Store. 
 ## Architecture (patterns, not file lists)
 
 - **Entry point:** `Program.cs` hosts the tray application context that owns the timers, the tray icon, and the context menu.
-- **Repository pattern for system metrics:** Each metric has a `*Repository` class that produces a matching `*Info` struct (CPU / GPU / memory / storage / network / temperature / top process). Add a new metric by adding a paired repository and info struct.
+- **Repository pattern for system metrics:** Each metric has a `*Repository` class that produces a matching `*Info` struct (CPU / GPU / memory / storage / network / temperature / top process / fan). Add a new metric by adding a paired repository and info struct.
 - **Animation loop:** A 1-second fetch timer refreshes the `*Info` structs; a separate animate timer advances frames at a rate derived from the `SpeedSource` setting. Theme-aware icon recoloring lives in `BitmapExtension`.
 - **Custom runners:** User-defined animations are loaded from `profiles.json` and managed by the `CustomRunner*` classes; the active profile is stored in the `CustomRunnerName` setting.
 - **EndlessGame:** Mini-game living in `EndlessGameForm` and its collaborator classes.

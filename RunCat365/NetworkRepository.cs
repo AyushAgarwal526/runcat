@@ -30,13 +30,9 @@ namespace RunCat365
             return $"{Strings.SystemInfo_Network}: ↑{FormatSpeed(networkInfo.SentSpeed)} ↓{FormatSpeed(networkInfo.ReceivedSpeed)}";
         }
 
-        internal static List<string> GenerateIndicator(this NetworkInfo networkInfo)
+        internal static SystemInfoRow ToRow(this NetworkInfo networkInfo)
         {
-            return [
-                TreeFormatter.CreateRoot($"{Strings.SystemInfo_Network}:"),
-                TreeFormatter.CreateNode($"{Strings.SystemInfo_Sent}: {FormatSpeed(networkInfo.SentSpeed)}", false),
-                TreeFormatter.CreateNode($"{Strings.SystemInfo_Received}: {FormatSpeed(networkInfo.ReceivedSpeed)}", true)
-            ];
+            return new(Strings.SystemInfo_Network, $"↓ {FormatSpeed(networkInfo.ReceivedSpeed)}  ↑ {FormatSpeed(networkInfo.SentSpeed)}");
         }
 
         private static string FormatSpeed(float speedBytes)

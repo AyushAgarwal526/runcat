@@ -20,9 +20,10 @@ namespace RunCat365
     internal class ContextMenuManager : IDisposable
     {
         private const int NOTIFY_ICON_TEXT_MAX_LENGTH = 127;
-        private readonly CustomToolStripMenuItem systemInfoMenu = new();
-        private string systemInfoText = "-\n-\n-\n-\n-";
+        private const float MENU_FONT_SIZE = 8.25f;
+        private readonly SystemInfoMenuItem systemInfoMenu = new();
         private readonly NotifyIcon notifyIcon = new();
+        private readonly HoverPanel hoverPanel;
         private readonly List<Icon> icons = [];
         private readonly Lock iconLock = new();
         private int current = 0;
@@ -54,9 +55,6 @@ namespace RunCat365
             Action onExit
         )
         {
-            systemInfoMenu.Text = systemInfoText;
-            systemInfoMenu.Enabled = false;
-
             var runnersMenu = new CustomToolStripMenuItem(Strings.Menu_Runner);
             runnersMenu.SetupSubMenusFromEnum<Runner>(
                 r => r.GetLocalizedString(),
@@ -71,12 +69,12 @@ namespace RunCat365
                     SetIcons(getSystemTheme(), getManualTheme(), getRunner());
                 },
                 r => getCustomRunnerName() is null && getRunner() == r,
-                r => GetRunnerThumbnailBitmap(getSystemTheme(), r)
+                r => GetRunnerThumbnailBitmap(MenuPalette.Theme, r)
             );
             runnersMenu.DropDownOpening += (sender, e) => RefreshCustomRunnerMenu(
                 runnersMenu,
                 customRunnerRepository,
-                ResolveTheme(getSystemTheme(), getManualTheme()),
+                MenuPalette.Theme,
                 getRunner,
                 getCustomRunnerName,
                 applyCustomRunner
@@ -154,19 +152,11 @@ namespace RunCat365
             };
             launchAtStartupMenu.Click += (sender, e) => HandleStartupMenuClick(sender, toggleLaunchAtStartup);
 
-            var settingsMenu = new CustomToolStripMenuItem(Strings.Menu_Settings);
-            settingsMenu.DropDownItems.AddRange(
-                themeMenu,
-                speedSourceMenu,
-                fpsMaxLimitMenu,
-                temperatureUnitMenu,
-                launchAtStartupMenu
-            );
-
             var customRunnersMenu = new CustomToolStripMenuItem(Strings.Menu_CustomRunners);
             customRunnersMenu.Click += (sender, e) => ShowOrActivateCustomRunnerWindow(
                 customRunnerRepository, onCustomRunnerDeleted
             );
+            runnersMenu.DropDownItems.AddRange(new ToolStripSeparator(), customRunnersMenu);
 
             var endlessGameMenu = new CustomToolStripMenuItem(Strings.Menu_EndlessGame);
             endlessGameMenu.Click += (sender, e) => ShowOrActivateGameWindow(getSystemTheme);
@@ -181,39 +171,55 @@ namespace RunCat365
             var projectPageMenu = new CustomToolStripMenuItem(Strings.Menu_OpenProjectPage);
             projectPageMenu.Click += (sender, e) => openProjectPage();
 
-            var informationMenu = new CustomToolStripMenuItem(Strings.Menu_Information);
-            informationMenu.DropDownItems.AddRange(
-                appVersionMenu,
-                projectPageMenu
+            var settingsMenu = new CustomToolStripMenuItem(Strings.Menu_Settings);
+            settingsMenu.DropDownItems.AddRange(
+                themeMenu,
+                speedSourceMenu,
+                fpsMaxLimitMenu,
+                temperatureUnitMenu,
+                launchAtStartupMenu,
+                new ToolStripSeparator(),
+                projectPageMenu,
+                appVersionMenu
             );
 
             var exitMenu = new CustomToolStripMenuItem(Strings.Menu_Exit);
             exitMenu.Click += (sender, e) => onExit();
 
-            var contextMenuStrip = new ContextMenuStrip(new Container());
+            var contextMenuStrip = new ContextMenuStrip(new Container())
+            {
+                ShowImageMargin = false,
+                Font = new Font(SystemFonts.MenuFont!.FontFamily, MENU_FONT_SIZE)
+            };
             contextMenuStrip.Items.AddRange(
                 systemInfoMenu,
                 new ToolStripSeparator(),
                 runnersMenu,
-                customRunnersMenu,
-                new ToolStripSeparator(),
                 settingsMenu,
-                informationMenu,
                 endlessGameMenu,
-                new ToolStripSeparator(),
                 exitMenu
             );
             contextMenuStrip.Renderer = new ContextMenuRenderer();
+            ApplyRoundedCorners(contextMenuStrip);
+            hoverPanel = new HoverPanel(notifyIcon, contextMenuStrip);
 
             SetIcons(getSystemTheme(), getManualTheme(), getRunner());
 
             notifyIcon.Visible = true;
             notifyIcon.ContextMenuStrip = contextMenuStrip;
-            notifyIcon.MouseDown += (sender, e) => systemInfoMenu.Text = systemInfoText;
             notifyIcon.MouseDoubleClick += (sender, e) =>
             {
                 if (e.Button == MouseButtons.Left) openTaskManager();
             };
+        }
+
+        private static void ApplyRoundedCorners(ToolStripDropDown dropDown)
+        {
+            dropDown.Opened += (sender, e) => ContextMenuRenderer.RoundCorners(dropDown);
+            foreach (var item in dropDown.Items.OfType<ToolStripMenuItem>().Where(item => item.HasDropDownItems))
+            {
+                ApplyRoundedCorners(item.DropDown);
+            }
         }
 
         private static void HandleMenuItemSelection<T>(
@@ -285,9 +291,6 @@ namespace RunCat365
             }
 
             var profiles = customRunnerRepository.GetAll().OrderBy(p => p.Name).ToList();
-            if (profiles.Count == 0) return;
-
-            runnersMenu.DropDownItems.Add(new ToolStripSeparator { Tag = new CustomRunnerMenuTag("") });
             foreach (var profile in profiles)
             {
                 var name = profile.Name;
@@ -473,15 +476,15 @@ namespace RunCat365
             }
         }
 
-        internal void SetSystemInfoMenuText(string text)
+        internal void SetSystemInfo(SystemInfoRow cpuRow, SystemInfoRow? topProcessRow, List<SystemInfoRow> rows)
         {
-            systemInfoText = text;
-            if (notifyIcon.ContextMenuStrip is { Visible: true }) systemInfoMenu.Text = text;
+            systemInfoMenu.SetInfo(cpuRow, topProcessRow, rows);
+            hoverPanel.SetInfo(cpuRow, topProcessRow, rows);
         }
 
         internal void SetNotifyIconText(string text)
         {
-            notifyIcon.Text = FitNotifyIconText(text);
+            notifyIcon.Text = HoverPanel.IsScreenReaderRunning() ? FitNotifyIconText(text) : string.Empty;
         }
 
         internal static string FitNotifyIconText(string text)
@@ -513,6 +516,8 @@ namespace RunCat365
                 }
 
                 ClearCustomRunnerSourceFrames();
+
+                hoverPanel.Dispose();
 
                 if (notifyIcon is not null)
                 {

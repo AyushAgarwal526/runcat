@@ -16,68 +16,22 @@ namespace RunCat365
 {
     internal class CustomToolStripMenuItem : ToolStripMenuItem
     {
-        private static readonly Font MenuFont = new(
-            SupportedLanguageExtension.GetCurrentLanguage().GetFontName(),
-            9F,
-            FontStyle.Regular
-        );
-
-        internal CustomToolStripMenuItem() : base()
-        {
-            Font = MenuFont;
-        }
+        private const int VERTICAL_SPACE = 8;
 
         internal CustomToolStripMenuItem(string? text) : base(text)
         {
-            Font = MenuFont;
         }
 
         private CustomToolStripMenuItem(string? text, Image? image, object? tag, bool isChecked, EventHandler? onClick) : base(text, image, onClick)
         {
             Tag = tag;
             Checked = isChecked;
-            Font = MenuFont;
         }
-
-        private readonly TextFormatFlags multiLineTextFlags =
-            TextFormatFlags.LeftAndRightPadding |
-            TextFormatFlags.VerticalCenter |
-            TextFormatFlags.WordBreak |
-            TextFormatFlags.TextBoxControl;
-
-        private readonly TextFormatFlags singleLineTextFlags =
-            TextFormatFlags.LeftAndRightPadding |
-            TextFormatFlags.VerticalCenter |
-            TextFormatFlags.EndEllipsis;
 
         public override Size GetPreferredSize(Size constrainingSize)
         {
-            Size baseSize = base.GetPreferredSize(constrainingSize);
-            if (string.IsNullOrEmpty(Text))
-            {
-                return new Size(baseSize.Width, 22);
-            }
-            var textRenderWidth = Math.Max(constrainingSize.Width - 20, 1);
-
-            SizeF measuredSize = TextRenderer.MeasureText(
-                Text,
-                Font,
-                new Size(textRenderWidth, int.MaxValue),
-                Flags()
-            );
-            var calculatedHeight = (int)Math.Ceiling(measuredSize.Height) + 4;
-            var height = IsSingleLine() ? calculatedHeight : Math.Max(baseSize.Height, calculatedHeight);
-            return new Size(baseSize.Width, height);
-        }
-
-        internal bool IsSingleLine()
-        {
-            return string.IsNullOrEmpty(Text) || !Text.Contains('\n');
-        }
-
-        internal TextFormatFlags Flags()
-        {
-            return IsSingleLine() ? singleLineTextFlags : multiLineTextFlags;
+            var height = Font.Height + (Owner?.LogicalToDeviceUnits(VERTICAL_SPACE) ?? VERTICAL_SPACE);
+            return base.GetPreferredSize(constrainingSize) with { Height = height };
         }
 
         internal void SetupSubMenusFromEnum<T>(

@@ -112,15 +112,6 @@ namespace RunCat365.Properties {
         }
 
         /// <summary>
-        ///   Looks up a localized string similar to Information.
-        /// </summary>
-        internal static string Menu_Information {
-            get {
-                return ResourceManager.GetString("Menu_Information", resourceCulture);
-            }
-        }
-
-        /// <summary>
         ///   Looks up a localized string similar to Launch at startup.
         /// </summary>
         internal static string Menu_LaunchAtStartup {
@@ -271,33 +262,6 @@ namespace RunCat365.Properties {
         }
 
         /// <summary>
-        ///   Looks up a localized string similar to User.
-        /// </summary>
-        internal static string SystemInfo_User {
-            get {
-                return ResourceManager.GetString("SystemInfo_User", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Kernel.
-        /// </summary>
-        internal static string SystemInfo_Kernel {
-            get {
-                return ResourceManager.GetString("SystemInfo_Kernel", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Available.
-        /// </summary>
-        internal static string SystemInfo_Available {
-            get {
-                return ResourceManager.GetString("SystemInfo_Available", resourceCulture);
-            }
-        }
-
-        /// <summary>
         ///   Looks up a localized string similar to Memory.
         /// </summary>
         internal static string SystemInfo_Memory {
@@ -307,47 +271,11 @@ namespace RunCat365.Properties {
         }
 
         /// <summary>
-        ///   Looks up a localized string similar to Total.
+        ///   Looks up a localized string similar to {0} Drive.
         /// </summary>
-        internal static string SystemInfo_Total {
+        internal static string SystemInfo_Drive {
             get {
-                return ResourceManager.GetString("SystemInfo_Total", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Used.
-        /// </summary>
-        internal static string SystemInfo_Used {
-            get {
-                return ResourceManager.GetString("SystemInfo_Used", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Storage.
-        /// </summary>
-        internal static string SystemInfo_Storage {
-            get {
-                return ResourceManager.GetString("SystemInfo_Storage", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to C Drive.
-        /// </summary>
-        internal static string SystemInfo_DriveC {
-            get {
-                return ResourceManager.GetString("SystemInfo_DriveC", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to D Drive.
-        /// </summary>
-        internal static string SystemInfo_DriveD {
-            get {
-                return ResourceManager.GetString("SystemInfo_DriveD", resourceCulture);
+                return ResourceManager.GetString("SystemInfo_Drive", resourceCulture);
             }
         }
 
@@ -360,39 +288,9 @@ namespace RunCat365.Properties {
             }
         }
 
-        /// <summary>
-        ///   Looks up a localized string similar to Sent.
-        /// </summary>
-        internal static string SystemInfo_Sent {
-            get {
-                return ResourceManager.GetString("SystemInfo_Sent", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Received.
-        /// </summary>
-        internal static string SystemInfo_Received {
-            get {
-                return ResourceManager.GetString("SystemInfo_Received", resourceCulture);
-            }
-        }
-
         internal static string SystemInfo_GPU {
             get {
                 return ResourceManager.GetString("SystemInfo_GPU", resourceCulture);
-            }
-        }
-
-        internal static string SystemInfo_Average {
-            get {
-                return ResourceManager.GetString("SystemInfo_Average", resourceCulture);
-            }
-        }
-
-        internal static string SystemInfo_Maximum {
-            get {
-                return ResourceManager.GetString("SystemInfo_Maximum", resourceCulture);
             }
         }
 
@@ -537,6 +435,12 @@ namespace RunCat365.Properties {
         internal static string CustomRunner_SaveFailed {
             get {
                 return ResourceManager.GetString("CustomRunner_SaveFailed", resourceCulture);
+            }
+        }
+
+        internal static string SystemInfo_Fans {
+            get {
+                return ResourceManager.GetString("SystemInfo_Fans", resourceCulture);
             }
         }
 

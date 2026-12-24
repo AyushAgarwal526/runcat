@@ -31,9 +31,9 @@ namespace RunCat365
             return $"{Strings.SystemInfo_TopProcess}: {processInfo.Name} {processInfo.Load:f1}%";
         }
 
-        internal static List<string> GenerateIndicator(this ProcessInfo processInfo)
+        internal static SystemInfoRow ToRow(this ProcessInfo processInfo)
         {
-            return [TreeFormatter.CreateRoot(processInfo.GetDescription())];
+            return new(Strings.SystemInfo_TopProcess, $"{processInfo.Name} {processInfo.Load:f1}%");
         }
     }
 

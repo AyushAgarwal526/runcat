@@ -81,20 +81,5 @@ namespace RunCat365
                 _ => "Consolas",
             };
         }
-
-        internal static bool IsFullWidth(this SupportedLanguage language)
-        {
-            return language switch
-            {
-                SupportedLanguage.ChineseSimplified => true,
-                SupportedLanguage.ChineseTraditional => true,
-                SupportedLanguage.French => false,
-                SupportedLanguage.German => false,
-                SupportedLanguage.Japanese => true,
-                SupportedLanguage.Korean => true,
-                SupportedLanguage.Spanish => false,
-                _ => false,
-            };
-        }
     }
 }

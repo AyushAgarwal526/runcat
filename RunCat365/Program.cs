@@ -76,6 +76,7 @@ namespace RunCat365
         private readonly StorageRepository storageRepository;
         private readonly NetworkRepository networkRepository;
         private readonly ProcessRepository processRepository;
+        private readonly FanRepository fanRepository;
         private readonly HighCPUDetector highCPUDetector = new();
         private readonly CustomRunnerRepository customRunnerRepository;
         private readonly LaunchAtStartupManager launchAtStartupManager;
@@ -113,6 +114,7 @@ namespace RunCat365
             storageRepository = new StorageRepository();
             networkRepository = new NetworkRepository();
             processRepository = new ProcessRepository();
+            fanRepository = new FanRepository();
             customRunnerRepository = new CustomRunnerRepository();
             launchAtStartupManager = new LaunchAtStartupManager();
 
@@ -311,15 +313,16 @@ namespace RunCat365
             animateTimer.Interval = Math.Max(1, (int)(nextFrameTime - now));
         }
 
-        private string GetInfoDescription(CPUInfo cpuInfo, GPUInfo? gpuInfo, MemoryInfo memoryInfo, TemperatureInfo? temperatureInfo, NetworkInfo? networkInfo, ProcessInfo? processInfo)
+        private string GetInfoDescription(CPUInfo cpuInfo, GPUInfo? gpuInfo, MemoryInfo memoryInfo, TemperatureInfo? temperatureInfo, NetworkInfo? networkInfo, ProcessInfo? processInfo, FanInfo? fanInfo)
         {
+            string?[] sensors = [temperatureInfo?.GetText(temperatureUnit), fanInfo?.GetText()];
             string?[] descriptions = [
                 cpuInfo.GetDescription(),
                 gpuInfo?.GetDescription(),
                 memoryInfo.GetDescription(),
                 networkInfo?.GetDescription(),
                 processInfo?.GetDescription(),
-                temperatureInfo?.GetDescription(temperatureUnit)
+                string.Join(" · ", sensors.OfType<string>())
             ];
             return string.Join("\n", descriptions.Where(d => !string.IsNullOrEmpty(d)));
         }
@@ -345,30 +348,18 @@ namespace RunCat365
             var storageInfo = storageRepository.Get();
             var networkInfo = networkRepository.Get();
             var processInfo = processRepository.Get();
+            var fanInfo = fanRepository.Get();
 
-            contextMenuManager.SetNotifyIconText(GetInfoDescription(cpuInfo, gpuInfo, memoryInfo, temperatureInfo, networkInfo, processInfo));
+            contextMenuManager.SetNotifyIconText(GetInfoDescription(cpuInfo, gpuInfo, memoryInfo, temperatureInfo, networkInfo, processInfo, fanInfo));
 
-            var systemInfoValues = new List<string>();
-            systemInfoValues.AddRange(cpuInfo.GenerateIndicator());
-            if (processInfo.HasValue)
-            {
-                systemInfoValues.AddRange(processInfo.Value.GenerateIndicator());
-            }
-            if (gpuInfo.HasValue)
-            {
-                systemInfoValues.AddRange(gpuInfo.Value.GenerateIndicator());
-            }
-            systemInfoValues.AddRange(memoryInfo.GenerateIndicator());
-            if (temperatureInfo.HasValue)
-            {
-                systemInfoValues.AddRange(temperatureInfo.Value.GenerateIndicator(temperatureUnit));
-            }
-            systemInfoValues.AddRange(storageInfo.GenerateIndicator());
-            if (networkInfo.HasValue)
-            {
-                systemInfoValues.AddRange(networkInfo.Value.GenerateIndicator());
-            }
-            contextMenuManager.SetSystemInfoMenuText(string.Join("\n", [.. systemInfoValues]));
+            var rows = new List<SystemInfoRow>();
+            if (gpuInfo.HasValue) rows.Add(gpuInfo.Value.ToRow());
+            rows.Add(memoryInfo.ToRow());
+            rows.AddRange(storageInfo.Select(info => info.ToRow()));
+            if (networkInfo.HasValue) rows.Add(networkInfo.Value.ToRow());
+            if (temperatureInfo.HasValue) rows.Add(temperatureInfo.Value.ToRow(temperatureUnit));
+            if (fanInfo.HasValue) rows.Add(fanInfo.Value.ToRow());
+            contextMenuManager.SetSystemInfo(cpuInfo.ToRow(), processInfo?.ToRow(), rows);
 
             NotifyHighCPUIfNeeded(cpuInfo, processInfo);
 
@@ -405,6 +396,7 @@ namespace RunCat365
                     storageRepository.Update();
                     networkRepository.Update();
                     processRepository.Update();
+                    fanRepository.Update();
                 });
 
                 frameInterval = FetchSystemInfo();

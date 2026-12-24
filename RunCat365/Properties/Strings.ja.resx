@@ -135,9 +135,6 @@
   <data name="Menu_EndlessGame" xml:space="preserve">
     <value>エンドレスゲーム</value>
   </data>
-  <data name="Menu_Information" xml:space="preserve">
-    <value>情報</value>
-  </data>
   <data name="Menu_OpenProjectPage" xml:space="preserve">
     <value>プロジェクトページを開く</value>
   </data>
@@ -192,50 +189,17 @@
   <data name="SystemInfo_CPU" xml:space="preserve">
     <value>CPU</value>
   </data>
-  <data name="SystemInfo_User" xml:space="preserve">
-    <value>ユーザー</value>
-  </data>
-  <data name="SystemInfo_Kernel" xml:space="preserve">
-    <value>カーネル</value>
-  </data>
-  <data name="SystemInfo_Available" xml:space="preserve">
-    <value>使用可能</value>
-  </data>
   <data name="SystemInfo_GPU" xml:space="preserve">
     <value>GPU</value>
-  </data>
-  <data name="SystemInfo_Average" xml:space="preserve">
-    <value>平均</value>
-  </data>
-  <data name="SystemInfo_Maximum" xml:space="preserve">
-    <value>最大</value>
   </data>
   <data name="SystemInfo_Memory" xml:space="preserve">
     <value>メモリ</value>
   </data>
-  <data name="SystemInfo_Total" xml:space="preserve">
-    <value>合計</value>
-  </data>
-  <data name="SystemInfo_Used" xml:space="preserve">
-    <value>使用中</value>
-  </data>
-  <data name="SystemInfo_Storage" xml:space="preserve">
-    <value>ストレージ</value>
-  </data>
-  <data name="SystemInfo_DriveC" xml:space="preserve">
-    <value>Ｃドライブ</value>
-  </data>
-  <data name="SystemInfo_DriveD" xml:space="preserve">
-    <value>Ｄドライブ</value>
+  <data name="SystemInfo_Drive" xml:space="preserve">
+    <value>{0}ドライブ</value>
   </data>
   <data name="SystemInfo_Network" xml:space="preserve">
     <value>ネットワーク</value>
-  </data>
-  <data name="SystemInfo_Sent" xml:space="preserve">
-    <value>送信</value>
-  </data>
-  <data name="SystemInfo_Received" xml:space="preserve">
-    <value>受信</value>
   </data>
   <data name="Message_CPUUsageUnavailable" xml:space="preserve">
     <value>CPU使用率の取得ができません。走る速度を更新できません。</value>
@@ -308,5 +272,8 @@
   </data>
   <data name="CustomRunner_SaveFailed" xml:space="preserve">
     <value>ランナーを保存できませんでした。ディスクの空き容量を確認して、もう一度お試しください。</value>
+  </data>
+  <data name="SystemInfo_Fans" xml:space="preserve">
+    <value>ファン</value>
   </data>
 </root>

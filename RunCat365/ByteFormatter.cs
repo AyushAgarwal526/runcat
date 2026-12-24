@@ -26,7 +26,7 @@ namespace RunCat365
                 doubleBytes /= 1024;
                 i++;
             }
-            return string.Format("{0:0.##} {1}", doubleBytes, units[i]);
+            return string.Format("{0:0.#} {1}", doubleBytes, units[i]);
         }
     }
 }

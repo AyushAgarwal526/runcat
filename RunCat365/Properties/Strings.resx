@@ -135,9 +135,6 @@
   <data name="Menu_EndlessGame" xml:space="preserve">
     <value>Endless Game</value>
   </data>
-  <data name="Menu_Information" xml:space="preserve">
-    <value>Information</value>
-  </data>
   <data name="Menu_OpenProjectPage" xml:space="preserve">
     <value>Open Project Page</value>
   </data>
@@ -192,50 +189,17 @@
   <data name="SystemInfo_CPU" xml:space="preserve">
     <value>CPU</value>
   </data>
-  <data name="SystemInfo_User" xml:space="preserve">
-    <value>User</value>
-  </data>
-  <data name="SystemInfo_Kernel" xml:space="preserve">
-    <value>Kernel</value>
-  </data>
-  <data name="SystemInfo_Available" xml:space="preserve">
-    <value>Available</value>
-  </data>
   <data name="SystemInfo_GPU" xml:space="preserve">
     <value>GPU</value>
-  </data>
-  <data name="SystemInfo_Average" xml:space="preserve">
-    <value>Average</value>
-  </data>
-  <data name="SystemInfo_Maximum" xml:space="preserve">
-    <value>Maximum</value>
   </data>
   <data name="SystemInfo_Memory" xml:space="preserve">
     <value>Memory</value>
   </data>
-  <data name="SystemInfo_Total" xml:space="preserve">
-    <value>Total</value>
-  </data>
-  <data name="SystemInfo_Used" xml:space="preserve">
-    <value>Used</value>
-  </data>
-  <data name="SystemInfo_Storage" xml:space="preserve">
-    <value>Storage</value>
-  </data>
-  <data name="SystemInfo_DriveC" xml:space="preserve">
-    <value>C Drive</value>
-  </data>
-  <data name="SystemInfo_DriveD" xml:space="preserve">
-    <value>D Drive</value>
+  <data name="SystemInfo_Drive" xml:space="preserve">
+    <value>{0} Drive</value>
   </data>
   <data name="SystemInfo_Network" xml:space="preserve">
     <value>Network</value>
-  </data>
-  <data name="SystemInfo_Sent" xml:space="preserve">
-    <value>Sent</value>
-  </data>
-  <data name="SystemInfo_Received" xml:space="preserve">
-    <value>Received</value>
   </data>
   <data name="Message_CPUUsageUnavailable" xml:space="preserve">
     <value>Failed to get CPU usage. Unable to update running speed.</value>
@@ -308,5 +272,8 @@
   </data>
   <data name="CustomRunner_SaveFailed" xml:space="preserve">
     <value>The runner could not be saved. Check your free disk space and try again.</value>
+  </data>
+  <data name="SystemInfo_Fans" xml:space="preserve">
+    <value>Fans</value>
   </data>
 </root>

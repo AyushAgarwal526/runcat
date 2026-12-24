@@ -19,7 +19,6 @@ namespace RunCat365
 {
     struct TemperatureInfo
     {
-        internal float AverageCelsius { get; set; }
         internal float MaximumCelsius { get; set; }
     }
 
@@ -28,20 +27,14 @@ namespace RunCat365
         private const float CELSIUS_TO_FAHRENHEIT_SCALE = 9.0f / 5.0f;
         private const float CELSIUS_TO_FAHRENHEIT_OFFSET = 32.0f;
 
-        internal static string GetDescription(this TemperatureInfo temperatureInfo, TemperatureUnit unit)
+        internal static string GetText(this TemperatureInfo temperatureInfo, TemperatureUnit unit)
         {
-            var resolvedUnit = unit.Resolve();
-            return $"{Strings.SystemInfo_Temperature}: {temperatureInfo.MaximumCelsius.ToLocalizedTemperatureText(resolvedUnit)}";
+            return temperatureInfo.MaximumCelsius.ToLocalizedTemperatureText(unit.Resolve());
         }
 
-        internal static List<string> GenerateIndicator(this TemperatureInfo temperatureInfo, TemperatureUnit unit)
+        internal static SystemInfoRow ToRow(this TemperatureInfo temperatureInfo, TemperatureUnit unit)
         {
-            var resolvedUnit = unit.Resolve();
-            return [
-                TreeFormatter.CreateRoot($"{Strings.SystemInfo_Temperature}:"),
-                TreeFormatter.CreateNode($"{Strings.SystemInfo_Average}: {temperatureInfo.AverageCelsius.ToLocalizedTemperatureText(resolvedUnit)}", false),
-                TreeFormatter.CreateNode($"{Strings.SystemInfo_Maximum}: {temperatureInfo.MaximumCelsius.ToLocalizedTemperatureText(resolvedUnit)}", true)
-            ];
+            return new(Strings.SystemInfo_Temperature, temperatureInfo.GetText(unit));
         }
 
         private static string ToLocalizedTemperatureText(this float temperatureCelsius, TemperatureUnit resolvedUnit)
@@ -103,7 +96,6 @@ namespace RunCat365
                 ? null
                 : new TemperatureInfo
                 {
-                    AverageCelsius = temperaturesCelsius.Average(),
                     MaximumCelsius = temperaturesCelsius.Max()
                 };
         }

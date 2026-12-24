@@ -18,7 +18,6 @@ namespace RunCat365
 {
     struct GPUInfo
     {
-        internal float Average { get; set; }
         internal float Maximum { get; set; }
     }
 
@@ -29,15 +28,9 @@ namespace RunCat365
             return $"{Strings.SystemInfo_GPU}: {gpuInfo.Maximum:f1}%";
         }
 
-        internal static List<string> GenerateIndicator(this GPUInfo gpuInfo)
+        internal static SystemInfoRow ToRow(this GPUInfo gpuInfo)
         {
-            var resultLines = new List<string>
-            {
-                TreeFormatter.CreateRoot($"{Strings.SystemInfo_GPU}:"),
-                TreeFormatter.CreateNode($"{Strings.SystemInfo_Average}: {gpuInfo.Average:f1}%", false),
-                TreeFormatter.CreateNode($"{Strings.SystemInfo_Maximum}: {gpuInfo.Maximum:f1}%", true)
-            };
-            return resultLines;
+            return new(Strings.SystemInfo_GPU, $"{gpuInfo.Maximum:f0}%", gpuInfo.Maximum);
         }
     }
 
@@ -81,7 +74,6 @@ namespace RunCat365
 
             var gpuInfo = new GPUInfo
             {
-                Average = Math.Min(100, values.Average()),
                 Maximum = Math.Min(100, values.Max())
             };
 
@@ -98,7 +90,6 @@ namespace RunCat365
 
             return new GPUInfo
             {
-                Average = gpuInfoList.Average(x => x.Average),
                 Maximum = gpuInfoList.Max(x => x.Maximum)
             };
         }

@@ -46,16 +46,7 @@ namespace RunCat365
 
         private static TemperatureUnit DetectSystemDefault()
         {
-            try
-            {
-                return new RegionInfo(CultureInfo.CurrentCulture.Name).IsMetric
-                    ? TemperatureUnit.Celsius
-                    : TemperatureUnit.Fahrenheit;
-            }
-            catch (ArgumentException)
-            {
-                return TemperatureUnit.Celsius;
-            }
+            return RegionInfo.CurrentRegion.IsMetric ? TemperatureUnit.Celsius : TemperatureUnit.Fahrenheit;
         }
     }
 }

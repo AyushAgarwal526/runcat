@@ -8,28 +8,21 @@ This is an unofficial build based on [RunCat 365](https://github.com/runcat-dev/
 
 ## What you see
 
-Hover over the cat:
-
-```
-CPU: 5.7%
-GPU: 6.3%
-Memory: 70%
-Network: ↑8.99 KB/s ↓3.8 MB/s
-Top Process: claude 1.7%
-Temperature: 150.5°F
-```
+Hover over the cat for a small panel with CPU, the busiest app, GPU, memory, every internal and plugged-in drive, network speed, temperature and fan speeds. Right-click for the same panel plus a short menu.
 
 | Action | Result |
 |---|---|
-| Hover | Live stats |
+| Hover | Compact live stats |
 | Double-click | Opens Task Manager |
-| Right-click | Full stats, runners, theme, speed and startup settings |
+| Right-click | The same stats, plus runners and settings |
 
 ## What this build changes
 
 **Added**
 
-- GPU, memory, network speed and the busiest process in the tooltip
+- GPU, memory, network speed and the busiest process when you hover
+- CPU and GPU fan speeds on ASUS laptops
+- A compact, minimal panel for hover and right-click, in light and dark. Bars turn orange at 90% or more.
 - An alert when the CPU stays at 90% or more for about 30 seconds, shown once per spike
 - Task Manager on double-click
 
@@ -49,6 +42,7 @@ Temperature: 150.5°F
 - Custom runner names and profiles can no longer delete files outside their own folder
 - A damaged settings file no longer stops the app from starting
 - Changing the theme no longer replaces your custom runner
+- The default temperature unit follows your Windows region
 - The mini-game no longer writes to disk continuously after a new record
 
 On the development laptop (16 threads, under heavy load) the app settles at about 0.85% of one core and 30 MB of RAM.
@@ -91,6 +85,7 @@ To update, exit RunCat, pull the latest code and run the same command again.
 - The `.exe` is about 137 MB because it includes .NET. That copy of .NET is only updated when you install a newer build.
 - GPU stats refresh every 5 seconds, or every second when the cat's speed follows the GPU.
 - The temperature comes from a Windows counter that often reports a fixed value instead of a real sensor. Later versions of RunCat 365 removed it.
+- Windows has no standard way to read fan speeds. RunCat asks the ASUS driver, read-only and without administrator rights. On other laptops the fan row doesn't appear.
 - Only one copy of RunCat can run at a time.
 
 ## Development
@@ -98,7 +93,7 @@ To update, exit RunCat, pull the latest code and run the same command again.
 | Path | Contents |
 |---|---|
 | `RunCat365/` | The app. Start with `Program.cs`. |
-| `RunCat365/*Repository.cs` | One file per metric: CPU, GPU, memory, network, storage, temperature, processes |
+| `RunCat365/*Repository.cs` | One file per metric: CPU, GPU, memory, network, storage, temperature, processes, fans |
 | `RunCat365.Tests/` | Console self-check |
 | `WapForStore/` | Microsoft Store packaging from the original project |
 

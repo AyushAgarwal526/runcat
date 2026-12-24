@@ -20,9 +20,6 @@ namespace RunCat365
     struct MemoryInfo
     {
         internal uint MemoryLoad { get; set; }
-        internal long TotalMemory { get; set; }
-        internal long AvailableMemory { get; set; }
-        internal long UsedMemory { get; set; }
     }
 
     internal static class MemoryInfoExtension
@@ -32,16 +29,9 @@ namespace RunCat365
             return $"{Strings.SystemInfo_Memory}: {memoryInfo.MemoryLoad}%";
         }
 
-        internal static List<string> GenerateIndicator(this MemoryInfo memoryInfo)
+        internal static SystemInfoRow ToRow(this MemoryInfo memoryInfo)
         {
-            var resultLines = new List<string>
-            {
-                TreeFormatter.CreateRoot($"{Strings.SystemInfo_Memory}: {memoryInfo.MemoryLoad}%"),
-                TreeFormatter.CreateNode($"{Strings.SystemInfo_Total}: {memoryInfo.TotalMemory.ToByteFormatted()}", false),
-                TreeFormatter.CreateNode($"{Strings.SystemInfo_Used}: {memoryInfo.UsedMemory.ToByteFormatted()}", false),
-                TreeFormatter.CreateNode($"{Strings.SystemInfo_Available}: {memoryInfo.AvailableMemory.ToByteFormatted()}", true)
-            };
-            return resultLines;
+            return new(Strings.SystemInfo_Memory, $"{memoryInfo.MemoryLoad}%", memoryInfo.MemoryLoad);
         }
     }
 
@@ -62,9 +52,6 @@ namespace RunCat365
             if (GlobalMemoryStatusEx(ref memStatus))
             {
                 memoryInfo.MemoryLoad = memStatus.dwMemoryLoad;
-                memoryInfo.TotalMemory = (long)memStatus.ullTotalPhys;
-                memoryInfo.AvailableMemory = (long)memStatus.ullAvailPhys;
-                memoryInfo.UsedMemory = (long)(memStatus.ullTotalPhys - memStatus.ullAvailPhys);
             }
         }
 
