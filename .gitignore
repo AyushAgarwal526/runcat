@@ -1,25 +1,3 @@
-# Visual Studio
-.vs/
-bin/
-obj/
-[Ll]og/
-[Ll]ogs/
-.DS_Store
-TestResults
-
-/WapForStore/AppPackages/**
-!/WapForStore/AppPackages/rm-wap-for-store.sh
-BundleArtifacts/
-
-# User-specific files
-*.suo
-*.user
-*.userosscache
-*.sln.docstates
-
-# Wap
-WapForStore/**/*.assets.cache
-
-# Claude Code
+/target
 .claude/*
 !.claude/skills/

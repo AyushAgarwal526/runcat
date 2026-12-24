@@ -1,0 +1,22 @@
+1 ICON "app_icon.ico"
+1 24 "runcat.manifest"
+1 VERSIONINFO
+FILEVERSION 4,0,0,0
+PRODUCTVERSION 4,0,0,0
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904B0"
+    BEGIN
+      VALUE "FileDescription", "RunCat 365"
+      VALUE "ProductName", "RunCat 365"
+      VALUE "FileVersion", "4.0.0"
+      VALUE "ProductVersion", "4.0.0"
+      VALUE "LegalCopyright", "Copyright 2022 Takuto Nakamura and contributors"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x409, 1200
+  END
+END

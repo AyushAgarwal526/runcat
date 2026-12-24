@@ -1,53 +1,33 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+A Windows tray app in Rust: a cat that runs faster as the PC gets busier. No framework, one dependency (`windows`).
 
-## You Must
+## Rules
 
-- Respond in the same language the user is writing in.
-- Commit to Git only when instructed.
-- If multiple requirements are given in a single instruction, divide the commits into appropriate sizes/granularities.
-- When creating a pull request, use the `.claude/skills/create-pr` skill so the project's `.github/pull_request_template.md` is followed.
+- Respond in the language the user writes in.
+- Commit only when asked, and split unrelated changes.
+- Use Windows itself before writing code, and write code before adding a dependency.
+- Comment only what the code can't show.
+- Any new text needs all eight languages in `src/strings.rs`.
 
-## Project Overview
+## Map
 
-Windows Forms application (.NET 10.0 / C#) distributed via the Microsoft Store. Runs as a system tray icon whose animation reflects system load.
+- `main.rs`: the app's state, the menu's content and the message loop
+- `metrics.rs`: reads the PC on its own thread and posts a message when there is news
+- `panel.rs`: the stats panel and its colours, used by `hover.rs` and `menu.rs`
+- `gfx.rs`: pictures, text and shapes (GDI+ and GDI)
+- `tray.rs`, `settings.rs`, `window.rs`: the icon, saved choices, shared window code
+- `runners.rs`, `runner_window.rs`: custom runners and the window to make them
+- `game.rs`: Endless Game
 
-**Top-level layout:**
+## Pitfalls
 
-- `RunCat365.sln` — Main solution
-- `RunCat365/` — Main application project
-- `RunCat365.Tests/` — Console self-check: `dotnet run --project RunCat365.Tests -p:Platform=x64`
-- `WapForStore/` — Windows Application Packaging project for the Microsoft Store
+- State lives in `thread_local` cells. Never hold a borrow while calling something that waits for the user or sends messages, because Windows calls back in.
+- `assets/runcat.res` is built from `runcat.rc` with `windres -O res runcat.rc runcat.res`. The version is in `Cargo.toml`, `runcat.rc` and `runcat.manifest`.
+- The mutex name, the `RunCat 365` startup entry and the `CustomRunners` folder are shared with the older .NET versions. Keep them.
 
-**Build:** Open `RunCat365.sln` in Visual Studio. Supported platforms: x64, x86, ARM64. Target framework: .NET 10.0 (Windows 10.0.26100.0).
+## Commands
 
-**Releasing — version numbers must be updated in two places:**
-
-1. `RunCat365/RunCat365.csproj` — `<Version>X.Y.Z</Version>` (3-digit)
-2. `WapForStore/Package.appxmanifest` — `Version="X.Y.Z.0"` in `<Identity>` (4-digit)
-
-## Architecture (patterns, not file lists)
-
-- **Entry point:** `Program.cs` hosts the tray application context that owns the timers, the tray icon, and the context menu.
-- **Repository pattern for system metrics:** Each metric has a `*Repository` class that produces a matching `*Info` struct (CPU / GPU / memory / storage / network / temperature / top process / fan). Add a new metric by adding a paired repository and info struct.
-- **Animation loop:** A 1-second fetch timer refreshes the `*Info` structs; a separate animate timer advances frames at a rate derived from the `SpeedSource` setting. Theme-aware icon recoloring lives in `BitmapExtension`.
-- **Custom runners:** User-defined animations are loaded from `profiles.json` and managed by the `CustomRunner*` classes; the active profile is stored in the `CustomRunnerName` setting.
-- **EndlessGame:** Mini-game living in `EndlessGameForm` and its collaborator classes.
-- **Settings & resources:** Persisted user preferences in `Properties/UserSettings.settings`; embedded images/icons in `Properties/Resources.resx`.
-
-## Localization
-
-- Localized strings live in `Properties/Strings.resx` (English default) and sibling `Properties/Strings.{locale}.resx` files. Any new string must be added to every variant.
-- Per-locale font and culture settings live in `SupportedLanguage.cs`.
-- When adding a brand-new locale (not just new strings), follow the `.claude/skills/add-locale` skill.
-
-## Coding Rules
-
-General contribution rules — indentation style, `var` usage, single-change PRs, English-only code, license, and the rest — are documented in [`CONTRIBUTING.md`](CONTRIBUTING.md). Follow those first.
-
-Project-specific additions:
-
-- Do not write comments within the source code. Use names that make intent obvious.
-- Write abbreviations such as URL or ID in either all lowercase or all uppercase (do not use Upper Camel Case for them).
-- Do not use abbreviations like `img` for `image` or `cnt` for `count`.
+- `cargo test` (one test loads half the CPU for 1.5 seconds)
+- `cargo test pictures -- --ignored` draws the panel to `target/panel_*.png`
+- `cargo build --release`
