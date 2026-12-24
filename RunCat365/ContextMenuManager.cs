@@ -93,7 +93,7 @@ namespace RunCat365
                         (string? s, out Theme t) => Enum.TryParse(s, out t),
                         t => setManualTheme(t)
                     );
-                    SetIcons(getSystemTheme(), getManualTheme(), getRunner());
+                    RefreshIcons(getSystemTheme(), getManualTheme(), getRunner());
                 },
                 t => getManualTheme() == t,
                 _ => null
@@ -339,13 +339,17 @@ namespace RunCat365
             ReplaceIconList(customRunnerSourceFrames, ResolveTheme(systemTheme, manualTheme));
         }
 
-        internal void RecolorActiveCustomIcons(Theme systemTheme, Theme manualTheme)
+        internal void RefreshIcons(Theme systemTheme, Theme manualTheme, Runner runner)
         {
-            if (customRunnerSourceFrames is null) return;
-            ReplaceIconList(customRunnerSourceFrames, ResolveTheme(systemTheme, manualTheme));
+            if (customRunnerSourceFrames is null)
+            {
+                SetIcons(systemTheme, manualTheme, runner);
+            }
+            else
+            {
+                ReplaceIconList(customRunnerSourceFrames, ResolveTheme(systemTheme, manualTheme));
+            }
         }
-
-        internal bool HasActiveCustomIcons => customRunnerSourceFrames is not null;
 
         private void ReplaceIconList(IList<Bitmap> frames, Theme theme)
         {

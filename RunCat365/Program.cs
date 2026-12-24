@@ -14,6 +14,7 @@
 
 using Microsoft.Win32;
 using RunCat365.Properties;
+using System.Configuration;
 using System.Diagnostics;
 using System.Globalization;
 using FormsTimer = System.Windows.Forms.Timer;
@@ -38,6 +39,7 @@ namespace RunCat365
 
             try
             {
+                DeleteDamagedSettings();
                 ApplicationConfiguration.Initialize();
                 Application.SetColorMode(SystemColorMode.System);
                 Application.Run(new RunCat365ApplicationContext());
@@ -47,6 +49,18 @@ namespace RunCat365
                 procMutex?.ReleaseMutex();
             }
         }
+
+        private static void DeleteDamagedSettings()
+        {
+            try
+            {
+                _ = ConfigurationManager.OpenExeConfiguration(ConfigurationUserLevel.PerUserRoamingAndLocal);
+            }
+            catch (ConfigurationErrorsException exception) when (Path.GetFileName(exception.Filename) == "user.config")
+            {
+                File.Delete(exception.Filename!);
+            }
+        }
     }
 
     internal class RunCat365ApplicationContext : ApplicationContext
@@ -54,7 +68,7 @@ namespace RunCat365
         private const int FETCH_TIMER_DEFAULT_INTERVAL = 1000;
         private const int FETCH_COUNTER_SIZE = 5;
         private const int ANIMATE_TIMER_DEFAULT_INTERVAL = 200;
-        private const string PROJECT_PAGE_URL = "https://github.com/runcat-dev/RunCat365";
+        private const string PROJECT_PAGE_URL = "https://github.com/AyushAgarwal526/runcat";
         private readonly CPURepository cpuRepository;
         private readonly Task<GPURepository> gpuRepositoryTask = Task.Run(() => new GPURepository());
         private readonly MemoryRepository memoryRepository;
@@ -158,7 +172,7 @@ namespace RunCat365
             if (rKey is null) return Theme.Light;
             var value = rKey.GetValue("SystemUsesLightTheme");
             if (value is null) return Theme.Light;
-            return (int)value == 0 ? Theme.Dark : Theme.Light;
+            return value is 0 ? Theme.Dark : Theme.Light;
         }
 
         private bool IsSpeedSourceAvailable(SpeedSource speedSource)
@@ -197,15 +211,7 @@ namespace RunCat365
         private void UserPreferenceChanged(object sender, UserPreferenceChangedEventArgs e)
         {
             if (e.Category != UserPreferenceCategory.General) return;
-            var systemTheme = GetSystemTheme();
-            if (contextMenuManager.HasActiveCustomIcons)
-            {
-                contextMenuManager.RecolorActiveCustomIcons(systemTheme, manualTheme);
-            }
-            else
-            {
-                contextMenuManager.SetIcons(systemTheme, manualTheme, runner);
-            }
+            contextMenuManager.RefreshIcons(GetSystemTheme(), manualTheme, runner);
         }
 
         private void SessionSwitched(object sender, SessionSwitchEventArgs e)

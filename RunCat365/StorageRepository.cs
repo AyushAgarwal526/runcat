@@ -100,7 +100,7 @@ namespace RunCat365
             var allDrives = DriveInfo.GetDrives();
             foreach (var driveInfo in allDrives)
             {
-                if (driveInfo.IsReady && DriveExtension.CreateFromString(driveInfo.Name) is Drive drive)
+                if (DriveExtension.CreateFromString(driveInfo.Name) is Drive drive && driveInfo.IsReady)
                 {
                     try
                     {

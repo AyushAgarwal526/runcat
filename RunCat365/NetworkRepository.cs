@@ -109,8 +109,8 @@ namespace RunCat365
                 {
                     networkInfo = new NetworkInfo
                     {
-                        SentSpeed = (float)((stats.BytesSent - lastSent) / elapsedSec),
-                        ReceivedSpeed = (float)((stats.BytesReceived - lastReceived) / elapsedSec)
+                        SentSpeed = (float)Math.Max(0, (stats.BytesSent - lastSent) / elapsedSec),
+                        ReceivedSpeed = (float)Math.Max(0, (stats.BytesReceived - lastReceived) / elapsedSec)
                     };
                 }
                 lastSent = stats.BytesSent;

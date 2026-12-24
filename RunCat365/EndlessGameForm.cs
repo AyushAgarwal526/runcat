@@ -35,6 +35,7 @@ namespace RunCat365
         private int score = 0;
         private int highScore = UserSettings.Default.HighScore;
         private bool isJumpRequested = false;
+        private bool isNewRecord = false;
         private readonly bool isAutoPlay = false;
 
         internal EndlessGameForm(Theme systemTheme)
@@ -127,6 +128,8 @@ namespace RunCat365
             if (cat.ViolationIndices().HasCommonElements(sproutIndices))
             {
                 status = GameStatus.GameOver;
+                isNewRecord = UserSettings.Default.HighScore < score;
+                if (isNewRecord) SaveRecord(score);
                 return false;
             }
             else
@@ -249,7 +252,7 @@ namespace RunCat365
             using (Font font15 = new("Consolas", 15))
             using (Brush brush = new SolidBrush(textColor))
             {
-                var stringFormat = new StringFormat
+                using var stringFormat = new StringFormat
                 {
                     Alignment = StringAlignment.Far,
                     LineAlignment = StringAlignment.Center
@@ -283,9 +286,8 @@ namespace RunCat365
                 var message = Strings.Game_PressSpaceToPlay;
                 if (status == GameStatus.GameOver)
                 {
-                    if (score >= highScore)
+                    if (isNewRecord)
                     {
-                        SaveRecord(score);
                         message = $"{Strings.Game_NewRecord}!!\n{message}";
                     }
                     else
@@ -293,7 +295,7 @@ namespace RunCat365
                         message = $"{Strings.Game_GameOver}\n{message}";
                     }
                 }
-                var stringFormat = new StringFormat
+                using var stringFormat = new StringFormat
                 {
                     Alignment = StringAlignment.Center,
                     LineAlignment = StringAlignment.Center

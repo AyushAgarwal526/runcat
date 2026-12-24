@@ -47,18 +47,11 @@ namespace RunCat365
                 lastSamples = samples;
                 return values;
             }
-            catch (Exception exception) when (IsExpectedCounterException(exception))
+            catch (Exception exception)
             {
                 Debug.WriteLine($"{GetType().Name}.ReadValues failed: {exception.Message}");
                 return [];
             }
-        }
-
-        private static bool IsExpectedCounterException(Exception exception)
-        {
-            return exception is InvalidOperationException
-                or System.ComponentModel.Win32Exception
-                or UnauthorizedAccessException;
         }
     }
 }
