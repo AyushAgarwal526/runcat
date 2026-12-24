@@ -228,17 +228,26 @@ mod tests {
         assert_eq!(bare.rows.len(), 1, "readings this PC doesn't have are left out");
     }
 
-    /// Writes pictures of the panel to look at: `cargo test pictures -- --ignored`.
+    /// Draws the pictures in the README, from made-up numbers: `cargo test pictures -- --ignored`.
     #[test]
     #[ignore]
     fn pictures() {
         crate::gfx::start();
-        let panel = Panel::new(&stats(), TemperatureUnit::Celsius);
+        let stats = Stats {
+            cpu: 42.0,
+            gpu: Some(8.0),
+            memory: 64.0,
+            drives: vec![('C', 71.0), ('D', 35.0), ('E', 92.0)],
+            top_process: Some(("chrome".into(), 12.4)),
+            ..stats()
+        };
+        let panel = Panel::new(&stats, TemperatureUnit::Celsius);
         for (name, palette) in [("dark", DARK), ("light", LIGHT)] {
-            let canvas = Canvas::new(scale(WIDTH, 120), panel.height(120));
-            canvas.fill(rect(0, 0, 999, 999), palette.background);
-            panel.draw(&canvas, scale(WIDTH, 120), 120, &palette);
-            canvas.save(&format!("target/panel_{name}.png"));
+            let (width, height) = (scale(WIDTH, 192), panel.height(192));
+            let canvas = Canvas::new(width, height);
+            canvas.fill(rect(0, 0, width, height), palette.background);
+            panel.draw(&canvas, width, 192, &palette);
+            canvas.save(&format!("docs/images/panel_{name}.png"));
         }
     }
 }

@@ -29,5 +29,5 @@ A Windows tray app in Rust: a cat that runs faster as the PC gets busier. No fra
 ## Commands
 
 - `cargo test` (one test loads half the CPU for 1.5 seconds)
-- `cargo test pictures -- --ignored` draws the panel to `target/panel_*.png`
+- `cargo test pictures -- --ignored` draws the panel for the README, to `docs/images/panel_*.png`
 - `cargo build --release`
