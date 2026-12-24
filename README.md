@@ -86,10 +86,11 @@ Version 3 used .NET. Both were measured on the same laptop with 16 threads:
 
 ### Build from source
 
-Install [Rust](https://rustup.rs), then run this in the project folder. You don't need Visual Studio.
+Install [Rust](https://rustup.rs), then run this in the project folder. This toolchain brings its own linker, so you don't need Visual Studio.
 
 ```powershell
-cargo build --release
+rustup toolchain install stable-x86_64-pc-windows-gnullvm
+cargo +stable-x86_64-pc-windows-gnullvm build --release
 ```
 
 The app is `target\release\runcat.exe`.

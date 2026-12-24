@@ -64,7 +64,6 @@ and why benefits outweigh maintenance cost>
 
 - [x] This PR does not contain commits of multiple contexts.
 - [x] Code follows proper indentation and naming conventions.
-- [x] Implemented using only APIs that can be submitted to the Microsoft Store.
 - [x] Works correctly in both dark theme and light theme.
 - [x] Works correctly on any device.
 ```
