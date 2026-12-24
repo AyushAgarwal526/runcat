@@ -1,0 +1,39 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: 1
+      DOTNET_NOLOGO: 1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+      - name: Self-check
+        run: dotnet run --project RunCat365.Tests -c Release -p:Platform=x64
+      - name: Build
+        run: >
+          dotnet publish RunCat365/RunCat365.csproj -c Release -r win-x64 -p:Platform=x64
+          --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
+          -p:DebugType=none -o out
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Copy-Item LICENSE out/LICENSE.txt
+          Compress-Archive 'out/RunCat 365.exe', out/LICENSE.txt RunCat365-win-x64.zip
+          $tag = $env:GITHUB_REF_NAME
+          git fetch --force origin "refs/tags/${tag}:refs/tags/${tag}"
+          gh release create $tag RunCat365-win-x64.zip --verify-tag --title "RunCat 365 $tag" --notes-from-tag
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }

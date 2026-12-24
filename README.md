@@ -108,6 +108,8 @@ Run the self-check, which uses about half your CPU for 1.5 seconds:
 dotnet run --project RunCat365.Tests -p:Platform=x64
 ```
 
+To publish a release, push an annotated version tag such as `v3.6.0-custom.2`. GitHub Actions then runs the self-check, builds the app and uploads it, using the tag's message as the release notes.
+
 Coding rules are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Credits and license
