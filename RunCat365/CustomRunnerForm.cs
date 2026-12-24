@@ -13,7 +13,6 @@
 //    limitations under the License.
 
 using RunCat365.Properties;
-using System.Diagnostics;
 
 namespace RunCat365
 {
@@ -568,14 +567,7 @@ namespace RunCat365
             foreach (var file in sortedFiles)
             {
                 if (pendingFrames.Count >= CustomRunnerRepository.MAX_FRAME_COUNT) break;
-                try
-                {
-                    pendingFrames.Add(new Bitmap(file));
-                }
-                catch (Exception ex) when (ex is OutOfMemoryException or ArgumentException or FileNotFoundException)
-                {
-                    Debug.WriteLine($"Failed to load frame '{file}': {ex.Message}");
-                }
+                if (CustomRunnerRepository.TryLoadBitmap(file) is Bitmap frame) pendingFrames.Add(frame);
             }
             OnFramesChanged();
         }
@@ -617,7 +609,7 @@ namespace RunCat365
         private void RebuildFrameGrid()
         {
             framePanel.SuspendLayout();
-            foreach (Control oldTile in framePanel.Controls)
+            foreach (var oldTile in framePanel.Controls.Cast<Control>().ToList())
             {
                 oldTile.Dispose();
             }
@@ -810,6 +802,15 @@ namespace RunCat365
                     }
                 }
                 ValidateFormState();
+            }
+            else
+            {
+                MessageBox.Show(
+                    Strings.CustomRunner_SaveFailed,
+                    Strings.Message_Warning,
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning
+                );
             }
         }
 

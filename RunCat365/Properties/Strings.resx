@@ -306,4 +306,7 @@
   <data name="Message_HighCPUUsage" xml:space="preserve">
     <value>High CPU usage</value>
   </data>
+  <data name="CustomRunner_SaveFailed" xml:space="preserve">
+    <value>The runner could not be saved. Check your free disk space and try again.</value>
+  </data>
 </root>

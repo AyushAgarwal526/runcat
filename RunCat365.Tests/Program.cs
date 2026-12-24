@@ -14,6 +14,8 @@
 
 using RunCat365;
 using System.Diagnostics;
+using System.Drawing;
+using System.Text.Json;
 
 foreach (var limit in Enum.GetValues<FPSMaxLimit>())
 {
@@ -31,6 +33,31 @@ Check(CountAlerts(60, 5) + CountAlerts(95, 60) == 1, "Alerts again after recover
 var tooltip = string.Join("\n", "CPU: 100.0%", "GPU: 100.0%", "Memory: 100%", "Network: ↑1023.99 KB/s ↓1023.99 KB/s", "Top Process: ApplicationFrameHost 100.0%");
 Check(ContextMenuManager.FitNotifyIconText(tooltip) == tooltip, $"A full tooltip fits: {tooltip.Length} characters");
 Check(ContextMenuManager.FitNotifyIconText($"{tooltip}\nTemperature: 152.3°F") == tooltip, "An overflowing tooltip drops whole lines");
+
+var testRoot = Directory.CreateTempSubdirectory("RunCat365Tests").FullName;
+var runnersPath = Path.Combine(testRoot, "app", "CustomRunners");
+var profilesPath = Path.Combine(runnersPath, "profiles.json");
+var outsideFile = Path.Combine(testRoot, "outside.txt");
+File.WriteAllText(outsideFile, "keep");
+List<Bitmap> frames = [new Bitmap(16, 16), new Bitmap(16, 16)];
+
+var runners = new CustomRunnerRepository(runnersPath);
+Check(runners.Save("..", frames) && runners.Delete("..") && Directory.Exists(runnersPath), "Deleting a runner named \"..\" stays inside its own folder");
+runners = new CustomRunnerRepository(runnersPath);
+Check(runners.Save("a?b", frames) && runners.Exists("a*b"), "Names that share a folder count as the same runner");
+Check(runners.Save("open", frames) && TrySave("open", runners.LoadFrames("open")) && runners.LoadFrames("open").Count == 2, "A runner that is open can be saved again");
+using (File.Open(profilesPath, FileMode.Open, FileAccess.Read, FileShare.None))
+{
+    Check(!TrySave("open", frames), "A blocked save reports failure");
+}
+Check(new CustomRunnerRepository(runnersPath).LoadFrames("open").Count == 2, "A failed save keeps the old runner");
+File.WriteAllText(profilesPath, JsonSerializer.Serialize(new[] { new { name = "tampered", frameFileNames = new[] { outsideFile } } }));
+runners = new CustomRunnerRepository(runnersPath);
+runners.Delete("tampered");
+Check(File.Exists(outsideFile), "A tampered profile cannot delete files elsewhere");
+File.WriteAllText(profilesPath, """[null, {"name": null}, {"name": "empty", "frameFileNames": null}, {"name": "good", "frameFileNames": ["frame_0.png"]}]""");
+Check(CanFind("good"), "Broken profile entries are skipped");
+Directory.Delete(testRoot, true);
 
 var processRepository = new ProcessRepository();
 processRepository.Update();
@@ -59,6 +86,18 @@ Console.WriteLine("All checks passed");
 int CountAlerts(float load, int sampleCount)
 {
     return Enumerable.Range(0, sampleCount).Count(_ => detector.Update(load));
+}
+
+bool TrySave(string name, List<Bitmap> loadedFrames)
+{
+    try { return runners.Save(name, loadedFrames); }
+    catch (Exception exception) { Console.WriteLine($"   threw {exception.GetType().Name}: {exception.Message}"); return false; }
+}
+
+bool CanFind(string name)
+{
+    try { return new CustomRunnerRepository(runnersPath).GetByName(name) is not null; }
+    catch (Exception exception) { Console.WriteLine($"   threw {exception.GetType().Name}"); return false; }
 }
 
 static void Check(bool condition, string description)

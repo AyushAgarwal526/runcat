@@ -306,4 +306,7 @@
   <data name="Message_HighCPUUsage" xml:space="preserve">
     <value>Utilisation élevée du CPU</value>
   </data>
+  <data name="CustomRunner_SaveFailed" xml:space="preserve">
+    <value>Impossible d'enregistrer le runner. Vérifiez l'espace disque disponible et réessayez.</value>
+  </data>
 </root>

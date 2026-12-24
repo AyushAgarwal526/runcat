@@ -306,4 +306,7 @@
   <data name="Message_HighCPUUsage" xml:space="preserve">
     <value>CPU使用率が高くなっています</value>
   </data>
+  <data name="CustomRunner_SaveFailed" xml:space="preserve">
+    <value>ランナーを保存できませんでした。ディスクの空き容量を確認して、もう一度お試しください。</value>
+  </data>
 </root>

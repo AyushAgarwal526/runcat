@@ -306,4 +306,7 @@
   <data name="Message_HighCPUUsage" xml:space="preserve">
     <value>높은 CPU 사용량</value>
   </data>
+  <data name="CustomRunner_SaveFailed" xml:space="preserve">
+    <value>러너를 저장하지 못했습니다. 디스크 여유 공간을 확인한 후 다시 시도하세요.</value>
+  </data>
 </root>

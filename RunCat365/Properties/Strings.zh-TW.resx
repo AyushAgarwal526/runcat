@@ -306,4 +306,7 @@
   <data name="Message_HighCPUUsage" xml:space="preserve">
     <value>CPU 使用率過高</value>
   </data>
+  <data name="CustomRunner_SaveFailed" xml:space="preserve">
+    <value>無法儲存跑步者。請檢查磁碟可用空間後再試一次。</value>
+  </data>
 </root>

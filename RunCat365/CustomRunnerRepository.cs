@@ -15,6 +15,7 @@
 using System.Diagnostics;
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
+using System.Runtime.InteropServices;
 using System.Text.Json;
 
 namespace RunCat365
@@ -31,13 +32,17 @@ namespace RunCat365
         private readonly string basePath;
         private List<CustomRunnerProfile> profiles = [];
 
-        internal CustomRunnerRepository()
+        internal CustomRunnerRepository() : this(Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "RunCat365",
+            "CustomRunners"
+        ))
         {
-            basePath = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "RunCat365",
-                "CustomRunners"
-            );
+        }
+
+        internal CustomRunnerRepository(string basePath)
+        {
+            this.basePath = basePath;
             Directory.CreateDirectory(basePath);
             Load();
         }
@@ -49,7 +54,8 @@ namespace RunCat365
 
         internal CustomRunnerProfile? GetByName(string name)
         {
-            return profiles.Find(p => p.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+            var directoryName = SanitizeDirectoryName(name);
+            return profiles.Find(p => SanitizeDirectoryName(p.Name) == directoryName);
         }
 
         internal List<Bitmap> LoadFrames(string name)
@@ -78,13 +84,14 @@ namespace RunCat365
             return File.Exists(filePath) ? TryLoadBitmap(filePath) : null;
         }
 
-        private static Bitmap? TryLoadBitmap(string filePath)
+        internal static Bitmap? TryLoadBitmap(string filePath)
         {
             try
             {
-                return new Bitmap(filePath);
+                using var fileBitmap = new Bitmap(filePath);
+                return new Bitmap(fileBitmap);
             }
-            catch (Exception ex) when (ex is ArgumentException or OutOfMemoryException or FileNotFoundException)
+            catch (Exception ex) when (ex is ArgumentException or OutOfMemoryException or IOException or ExternalException)
             {
                 Debug.WriteLine($"Failed to load custom runner frame '{filePath}': {ex.Message}");
                 return null;
@@ -96,28 +103,40 @@ namespace RunCat365
             if (string.IsNullOrWhiteSpace(name)) return false;
             if (frames.Count < MIN_FRAME_COUNT || frames.Count > MAX_FRAME_COUNT) return false;
 
-            var runnerDirectory = Path.Combine(basePath, SanitizeDirectoryName(name));
-            Directory.CreateDirectory(runnerDirectory);
-
             var existingProfile = GetByName(name);
-            if (existingProfile is not null)
-            {
-                DeleteFrameFiles(existingProfile);
-                profiles.Remove(existingProfile);
-            }
-
             var profile = new CustomRunnerProfile { Name = name };
-            for (int i = 0; i < frames.Count; i++)
+            List<CustomRunnerProfile> updatedProfiles = [.. profiles.Where(p => p != existingProfile), profile];
+            if (!TrySaveFrames(profile, frames) || !TrySaveProfiles(updatedProfiles))
             {
-                using var resized = ResizeFrame(frames[i]);
-                var fileName = $"frame_{i}.png";
-                var filePath = Path.Combine(runnerDirectory, fileName);
-                resized.Save(filePath, ImageFormat.Png);
-                profile.FrameFileNames.Add(fileName);
+                DeleteFrameFiles(profile);
+                return false;
             }
 
-            profiles.Add(profile);
-            return TrySaveProfiles();
+            profiles = updatedProfiles;
+            if (existingProfile is not null) DeleteFrameFiles(existingProfile);
+            return true;
+        }
+
+        private bool TrySaveFrames(CustomRunnerProfile profile, List<Bitmap> frames)
+        {
+            var runnerDirectory = Path.Combine(basePath, SanitizeDirectoryName(profile.Name));
+            try
+            {
+                Directory.CreateDirectory(runnerDirectory);
+                foreach (var frame in frames)
+                {
+                    using var resized = ResizeFrame(frame);
+                    var fileName = $"frame_{Guid.NewGuid():N}.png";
+                    profile.FrameFileNames.Add(fileName);
+                    resized.Save(Path.Combine(runnerDirectory, fileName), ImageFormat.Png);
+                }
+                return true;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ExternalException)
+            {
+                Debug.WriteLine($"Failed to save frames to '{runnerDirectory}': {ex.Message}");
+                return false;
+            }
         }
 
         internal bool Delete(string name)
@@ -140,7 +159,7 @@ namespace RunCat365
             }
 
             profiles.Remove(profile);
-            TrySaveProfiles();
+            TrySaveProfiles(profiles);
             return true;
         }
 
@@ -160,7 +179,8 @@ namespace RunCat365
             try
             {
                 var json = File.ReadAllText(profilesPath);
-                profiles = JsonSerializer.Deserialize<List<CustomRunnerProfile>>(json) ?? [];
+                var loadedProfiles = JsonSerializer.Deserialize<List<CustomRunnerProfile?>>(json) ?? [];
+                profiles = [.. loadedProfiles.OfType<CustomRunnerProfile>().Where(IsValid)];
             }
             catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
             {
@@ -169,14 +189,23 @@ namespace RunCat365
             }
         }
 
-        private bool TrySaveProfiles()
+        private static bool IsValid(CustomRunnerProfile profile)
+        {
+            return !string.IsNullOrWhiteSpace(profile.Name)
+                && profile.FrameFileNames is not null
+                && profile.FrameFileNames.All(f => !string.IsNullOrEmpty(f) && f == Path.GetFileName(f));
+        }
+
+        private bool TrySaveProfiles(List<CustomRunnerProfile> profiles)
         {
             var profilesPath = Path.Combine(basePath, PROFILES_FILE_NAME);
             try
             {
                 var options = new JsonSerializerOptions { WriteIndented = true };
                 var json = JsonSerializer.Serialize(profiles, options);
-                File.WriteAllText(profilesPath, json);
+                var temporaryPath = $"{profilesPath}.tmp";
+                File.WriteAllText(temporaryPath, json);
+                File.Move(temporaryPath, profilesPath, true);
                 return true;
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -227,6 +256,7 @@ namespace RunCat365
         {
             var invalidChars = Path.GetInvalidFileNameChars();
             var sanitized = new string(name.Select(c => invalidChars.Contains(c) ? '_' : c).ToArray());
+            if (sanitized.EndsWith('.') || sanitized.EndsWith(' ')) sanitized += '_';
             return sanitized.ToLowerInvariant();
         }
     }

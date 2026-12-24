@@ -19,11 +19,9 @@ namespace RunCat365
 {
     internal sealed class FrameAnimationView : Control
     {
-        private readonly System.Threading.Timer timer;
+        private readonly System.Windows.Forms.Timer timer = new();
         private IReadOnlyList<Bitmap> frames = [];
         private int currentFrame = 0;
-        private int intervalMs = 100;
-        private volatile bool running = false;
 
         internal FrameAnimationView()
         {
@@ -33,60 +31,35 @@ namespace RunCat365
                 ControlStyles.UserPaint |
                 ControlStyles.ResizeRedraw,
                 true);
-            timer = new System.Threading.Timer(OnTimerTick, null, Timeout.Infinite, Timeout.Infinite);
+            timer.Tick += (sender, e) => AdvanceFrame();
         }
 
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         internal int FrameIntervalMs
         {
-            get => intervalMs;
-            set => intervalMs = Math.Max(1, value);
+            get => timer.Interval;
+            set => timer.Interval = Math.Max(1, value);
         }
 
         internal void SetFrames(IReadOnlyList<Bitmap> newFrames)
         {
             frames = newFrames;
             currentFrame = 0;
+            timer.Enabled = 1 < frames.Count;
             Invalidate();
-            if (frames.Count > 1)
-            {
-                running = true;
-                timer.Change(intervalMs, Timeout.Infinite);
-            }
-            else
-            {
-                running = false;
-                timer.Change(Timeout.Infinite, Timeout.Infinite);
-            }
         }
 
         internal void Clear()
         {
-            running = false;
-            timer.Change(Timeout.Infinite, Timeout.Infinite);
+            timer.Stop();
             frames = [];
             currentFrame = 0;
             Invalidate();
         }
 
-        private void OnTimerTick(object? state)
-        {
-            if (!running) return;
-            if (IsDisposed || !IsHandleCreated) return;
-            try
-            {
-                BeginInvoke(AdvanceFrame);
-            }
-            catch (Exception ex) when (ex is InvalidOperationException or ObjectDisposedException)
-            {
-                return;
-            }
-            if (running) timer.Change(intervalMs, Timeout.Infinite);
-        }
-
         private void AdvanceFrame()
         {
-            if (!running || frames.Count < 2) return;
+            if (frames.Count < 2) return;
             currentFrame = (currentFrame + 1) % frames.Count;
             Invalidate();
         }
@@ -114,7 +87,6 @@ namespace RunCat365
         {
             if (disposing)
             {
-                running = false;
                 timer.Dispose();
             }
             base.Dispose(disposing);

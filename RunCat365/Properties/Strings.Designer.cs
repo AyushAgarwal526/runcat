@@ -534,6 +534,12 @@ namespace RunCat365.Properties {
             }
         }
 
+        internal static string CustomRunner_SaveFailed {
+            get {
+                return ResourceManager.GetString("CustomRunner_SaveFailed", resourceCulture);
+            }
+        }
+
         internal static string TemperatureUnit_Fahrenheit {
             get {
                 return ResourceManager.GetString("TemperatureUnit_Fahrenheit", resourceCulture);
