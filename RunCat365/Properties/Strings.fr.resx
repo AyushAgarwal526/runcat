@@ -300,4 +300,10 @@
   <data name="CustomRunner_PreviewSpeed" xml:space="preserve">
     <value>Vitesse d'aperçu :</value>
   </data>
+  <data name="SystemInfo_TopProcess" xml:space="preserve">
+    <value>Processus principal</value>
+  </data>
+  <data name="Message_HighCPUUsage" xml:space="preserve">
+    <value>Utilisation élevée du CPU</value>
+  </data>
 </root>

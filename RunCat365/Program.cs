@@ -54,17 +54,21 @@ namespace RunCat365
         private const int FETCH_TIMER_DEFAULT_INTERVAL = 1000;
         private const int FETCH_COUNTER_SIZE = 5;
         private const int ANIMATE_TIMER_DEFAULT_INTERVAL = 200;
+        private const string PROJECT_PAGE_URL = "https://github.com/runcat-dev/RunCat365";
         private readonly CPURepository cpuRepository;
-        private readonly GPURepository gpuRepository;
+        private readonly Task<GPURepository> gpuRepositoryTask = Task.Run(() => new GPURepository());
         private readonly MemoryRepository memoryRepository;
-        private readonly TemperatureRepository temperatureRepository;
+        private readonly Task<TemperatureRepository> temperatureRepositoryTask = Task.Run(() => new TemperatureRepository());
         private readonly StorageRepository storageRepository;
         private readonly NetworkRepository networkRepository;
+        private readonly ProcessRepository processRepository;
+        private readonly HighCPUDetector highCPUDetector = new();
         private readonly CustomRunnerRepository customRunnerRepository;
         private readonly LaunchAtStartupManager launchAtStartupManager;
         private readonly ContextMenuManager contextMenuManager;
         private readonly FormsTimer fetchTimer;
         private readonly FormsTimer animateTimer;
+        private readonly Stopwatch animationClock = Stopwatch.StartNew();
         private Runner runner = Runner.Cat;
         private Theme manualTheme = Theme.System;
         private TemperatureUnit temperatureUnit = TemperatureUnit.System;
@@ -73,6 +77,8 @@ namespace RunCat365
         private string? customRunnerName;
         private int fetchCounter = 5;
         private bool isFetching;
+        private double frameInterval = ANIMATE_TIMER_DEFAULT_INTERVAL;
+        private double nextFrameTime;
 
         public RunCat365ApplicationContext()
         {
@@ -89,11 +95,10 @@ namespace RunCat365
             SystemEvents.UserPreferenceChanged += new UserPreferenceChangedEventHandler(UserPreferenceChanged);
 
             cpuRepository = new CPURepository();
-            gpuRepository = new GPURepository();
             memoryRepository = new MemoryRepository();
-            temperatureRepository = new TemperatureRepository();
             storageRepository = new StorageRepository();
             networkRepository = new NetworkRepository();
+            processRepository = new ProcessRepository();
             customRunnerRepository = new CustomRunnerRepository();
             launchAtStartupManager = new LaunchAtStartupManager();
 
@@ -118,7 +123,8 @@ namespace RunCat365
                 u => ChangeTemperatureUnit(u),
                 () => launchAtStartupManager.GetStartup(),
                 s => launchAtStartupManager.ToggleStartup(s),
-                () => OpenProjectPage(),
+                () => OpenWithShell(PROJECT_PAGE_URL),
+                () => OpenWithShell(Path.Combine(Environment.SystemDirectory, "taskmgr.exe")),
                 () => Application.Exit()
             );
 
@@ -133,6 +139,7 @@ namespace RunCat365
             };
             animateTimer.Tick += new EventHandler(AnimationTick);
             animateTimer.Start();
+            SystemEvents.SessionSwitch += SessionSwitched;
 
             fetchTimer = new FormsTimer
             {
@@ -159,7 +166,7 @@ namespace RunCat365
             return speedSource switch
             {
                 SpeedSource.CPU => true,
-                SpeedSource.GPU => gpuRepository.IsAvailable,
+                SpeedSource.GPU => gpuRepositoryTask.Result.IsAvailable,
                 SpeedSource.Memory => true,
                 _ => false,
             };
@@ -201,13 +208,19 @@ namespace RunCat365
             }
         }
 
-        private static void OpenProjectPage()
+        private void SessionSwitched(object sender, SessionSwitchEventArgs e)
+        {
+            if (e.Reason == SessionSwitchReason.SessionLock) animateTimer.Stop();
+            if (e.Reason == SessionSwitchReason.SessionUnlock) animateTimer.Start();
+        }
+
+        private static void OpenWithShell(string fileName)
         {
             try
             {
                 Process.Start(new ProcessStartInfo()
                 {
-                    FileName = "https://github.com/runcat-dev/RunCat365",
+                    FileName = fileName,
                     UseShellExecute = true
                 });
             }
@@ -282,23 +295,30 @@ namespace RunCat365
         private void AnimationTick(object? sender, EventArgs e)
         {
             contextMenuManager.AdvanceFrame();
+            ScheduleNextFrame();
         }
 
-        private string GetInfoDescription(CPUInfo cpuInfo, GPUInfo? gpuInfo, MemoryInfo memoryInfo, TemperatureInfo? temperatureInfo)
+        private void ScheduleNextFrame()
         {
-            var baseDescription = speedSource switch
-            {
-                SpeedSource.CPU => cpuInfo.GetDescription(),
-                SpeedSource.GPU => gpuInfo?.GetDescription() ?? "",
-                SpeedSource.Memory => memoryInfo.GetDescription(),
-                _ => "",
-            };
-
-            var temperatureDescription = temperatureInfo?.GetDescription(temperatureUnit) ?? "";
-            return string.IsNullOrEmpty(temperatureDescription) ? baseDescription : $"{baseDescription}\n{temperatureDescription}";
+            var now = animationClock.Elapsed.TotalMilliseconds;
+            nextFrameTime = Math.Max(nextFrameTime + frameInterval, now);
+            animateTimer.Interval = Math.Max(1, (int)(nextFrameTime - now));
         }
 
-        private int CalculateInterval(CPUInfo cpuInfo, GPUInfo? gpuInfo, MemoryInfo memoryInfo)
+        private string GetInfoDescription(CPUInfo cpuInfo, GPUInfo? gpuInfo, MemoryInfo memoryInfo, TemperatureInfo? temperatureInfo, NetworkInfo? networkInfo, ProcessInfo? processInfo)
+        {
+            string?[] descriptions = [
+                cpuInfo.GetDescription(),
+                gpuInfo?.GetDescription(),
+                memoryInfo.GetDescription(),
+                networkInfo?.GetDescription(),
+                processInfo?.GetDescription(),
+                temperatureInfo?.GetDescription(temperatureUnit)
+            ];
+            return string.Join("\n", descriptions.Where(d => !string.IsNullOrEmpty(d)));
+        }
+
+        private float CalculateInterval(CPUInfo cpuInfo, GPUInfo? gpuInfo, MemoryInfo memoryInfo)
         {
             var load = speedSource switch
             {
@@ -307,23 +327,27 @@ namespace RunCat365
                 SpeedSource.Memory => memoryInfo.MemoryLoad,
                 _ => 0f,
             };
-            var speed = (float)Math.Max(1.0f, (load / 5.0f) * fpsMaxLimit.GetRate());
-            return (int)(500.0f / speed);
+            return fpsMaxLimit.GetFrameInterval(load);
         }
 
-        private int FetchSystemInfo()
+        private float FetchSystemInfo()
         {
             var cpuInfo = cpuRepository.Get();
-            var gpuInfo = gpuRepository.Get();
+            var gpuInfo = gpuRepositoryTask.Result.Get();
             var memoryInfo = memoryRepository.Get();
-            var temperatureInfo = temperatureRepository.Get();
+            var temperatureInfo = temperatureRepositoryTask.Result.Get();
             var storageInfo = storageRepository.Get();
             var networkInfo = networkRepository.Get();
+            var processInfo = processRepository.Get();
 
-            contextMenuManager.SetNotifyIconText(GetInfoDescription(cpuInfo, gpuInfo, memoryInfo, temperatureInfo));
+            contextMenuManager.SetNotifyIconText(GetInfoDescription(cpuInfo, gpuInfo, memoryInfo, temperatureInfo, networkInfo, processInfo));
 
             var systemInfoValues = new List<string>();
             systemInfoValues.AddRange(cpuInfo.GenerateIndicator());
+            if (processInfo.HasValue)
+            {
+                systemInfoValues.AddRange(processInfo.Value.GenerateIndicator());
+            }
             if (gpuInfo.HasValue)
             {
                 systemInfoValues.AddRange(gpuInfo.Value.GenerateIndicator());
@@ -340,7 +364,19 @@ namespace RunCat365
             }
             contextMenuManager.SetSystemInfoMenuText(string.Join("\n", [.. systemInfoValues]));
 
+            NotifyHighCPUIfNeeded(cpuInfo, processInfo);
+
             return CalculateInterval(cpuInfo, gpuInfo, memoryInfo);
+        }
+
+        private void NotifyHighCPUIfNeeded(CPUInfo cpuInfo, ProcessInfo? processInfo)
+        {
+            if (!highCPUDetector.Update(cpuInfo.Total)) return;
+            contextMenuManager.ShowBalloonTip(new BalloonTipInfo(
+                Strings.Message_HighCPUUsage,
+                $"{cpuInfo.GetDescription()}\n{processInfo?.GetDescription()}",
+                ToolTipIcon.Warning
+            ));
         }
 
         private async void FetchTick(object? sender, EventArgs e)
@@ -349,26 +385,23 @@ namespace RunCat365
             isFetching = true;
             try
             {
-                var doHeavySlice = await Task.Run(() =>
+                var isGPUSpeedSource = speedSource == SpeedSource.GPU;
+                await Task.Run(() =>
                 {
                     cpuRepository.Update();
-                    gpuRepository.Update();
+                    if (isGPUSpeedSource) gpuRepositoryTask.Result.Update(FETCH_COUNTER_SIZE);
                     fetchCounter += 1;
-                    if (fetchCounter < FETCH_COUNTER_SIZE) return false;
+                    if (fetchCounter < FETCH_COUNTER_SIZE) return;
                     fetchCounter = 0;
-                    temperatureRepository.Update();
+                    if (!isGPUSpeedSource) gpuRepositoryTask.Result.Update(1);
+                    temperatureRepositoryTask.Result.Update();
                     memoryRepository.Update();
                     storageRepository.Update();
                     networkRepository.Update();
-                    return true;
+                    processRepository.Update();
                 });
 
-                if (!doHeavySlice) return;
-
-                var interval = FetchSystemInfo();
-                animateTimer.Stop();
-                animateTimer.Interval = interval;
-                animateTimer.Start();
+                frameInterval = FetchSystemInfo();
             }
             catch (Exception exception)
             {
@@ -385,15 +418,12 @@ namespace RunCat365
             if (disposing)
             {
                 SystemEvents.UserPreferenceChanged -= UserPreferenceChanged;
+                SystemEvents.SessionSwitch -= SessionSwitched;
 
                 animateTimer?.Stop();
                 animateTimer?.Dispose();
                 fetchTimer?.Stop();
                 fetchTimer?.Dispose();
-
-                cpuRepository?.Close();
-                gpuRepository?.Close();
-                temperatureRepository?.Close();
 
                 contextMenuManager?.HideNotifyIcon();
                 contextMenuManager?.Dispose();

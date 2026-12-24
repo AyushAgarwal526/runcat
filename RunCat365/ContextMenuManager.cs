@@ -19,7 +19,9 @@ namespace RunCat365
 {
     internal class ContextMenuManager : IDisposable
     {
+        private const int NOTIFY_ICON_TEXT_MAX_LENGTH = 127;
         private readonly CustomToolStripMenuItem systemInfoMenu = new();
+        private string systemInfoText = "-\n-\n-\n-\n-";
         private readonly NotifyIcon notifyIcon = new();
         private readonly List<Icon> icons = [];
         private readonly Lock iconLock = new();
@@ -48,10 +50,11 @@ namespace RunCat365
             Func<bool> getLaunchAtStartup,
             Func<bool, bool> toggleLaunchAtStartup,
             Action openProjectPage,
+            Action openTaskManager,
             Action onExit
         )
         {
-            systemInfoMenu.Text = "-\n-\n-\n-\n-";
+            systemInfoMenu.Text = systemInfoText;
             systemInfoMenu.Enabled = false;
 
             var runnersMenu = new CustomToolStripMenuItem(Strings.Menu_Runner);
@@ -206,6 +209,11 @@ namespace RunCat365
 
             notifyIcon.Visible = true;
             notifyIcon.ContextMenuStrip = contextMenuStrip;
+            notifyIcon.MouseDown += (sender, e) => systemInfoMenu.Text = systemInfoText;
+            notifyIcon.MouseDoubleClick += (sender, e) =>
+            {
+                if (e.Button == MouseButtons.Left) openTaskManager();
+            };
         }
 
         private static void HandleMenuItemSelection<T>(
@@ -442,7 +450,11 @@ namespace RunCat365
 
         internal void ShowBalloonTip(BalloonTipType balloonTipType)
         {
-            var info = balloonTipType.GetInfo();
+            ShowBalloonTip(balloonTipType.GetInfo());
+        }
+
+        internal void ShowBalloonTip(BalloonTipInfo info)
+        {
             notifyIcon.ShowBalloonTip(5000, info.Title, info.Text, info.Icon);
         }
 
@@ -459,12 +471,20 @@ namespace RunCat365
 
         internal void SetSystemInfoMenuText(string text)
         {
-            systemInfoMenu.Text = text;
+            systemInfoText = text;
+            if (notifyIcon.ContextMenuStrip is { Visible: true }) systemInfoMenu.Text = text;
         }
 
         internal void SetNotifyIconText(string text)
         {
-            notifyIcon.Text = text;
+            notifyIcon.Text = FitNotifyIconText(text);
+        }
+
+        internal static string FitNotifyIconText(string text)
+        {
+            return text.Length <= NOTIFY_ICON_TEXT_MAX_LENGTH
+                ? text
+                : text[..text.LastIndexOf('\n', NOTIFY_ICON_TEXT_MAX_LENGTH)];
         }
 
         internal void HideNotifyIcon()

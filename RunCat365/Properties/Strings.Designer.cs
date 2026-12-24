@@ -522,6 +522,18 @@ namespace RunCat365.Properties {
             }
         }
 
+        internal static string SystemInfo_TopProcess {
+            get {
+                return ResourceManager.GetString("SystemInfo_TopProcess", resourceCulture);
+            }
+        }
+
+        internal static string Message_HighCPUUsage {
+            get {
+                return ResourceManager.GetString("Message_HighCPUUsage", resourceCulture);
+            }
+        }
+
         internal static string TemperatureUnit_Fahrenheit {
             get {
                 return ResourceManager.GetString("TemperatureUnit_Fahrenheit", resourceCulture);

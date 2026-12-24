@@ -62,12 +62,8 @@ namespace RunCat365
 
     internal class GPURepository
     {
-        private const int GPU_INFO_LIST_LIMIT_SIZE = 5;
-        private const int REFRESH_INTERVAL_TICKS = 30;
-
         private readonly GPUPerformanceCounters? counters;
         private readonly List<GPUInfo> gpuInfoList = [];
-        private int ticksSinceLastRefresh;
 
         internal bool IsAvailable => counters is not null;
 
@@ -76,16 +72,9 @@ namespace RunCat365
             counters = GPUPerformanceCounters.TryCreate();
         }
 
-        internal void Update()
+        internal void Update(int averagedSampleCount)
         {
             if (counters is null) return;
-
-            ticksSinceLastRefresh += 1;
-            if (REFRESH_INTERVAL_TICKS <= ticksSinceLastRefresh)
-            {
-                ticksSinceLastRefresh = 0;
-                counters.RefreshInstances();
-            }
 
             var values = counters.ReadValues();
             if (values.Count == 0) return;
@@ -97,7 +86,7 @@ namespace RunCat365
             };
 
             gpuInfoList.Add(gpuInfo);
-            if (GPU_INFO_LIST_LIMIT_SIZE < gpuInfoList.Count)
+            while (averagedSampleCount < gpuInfoList.Count)
             {
                 gpuInfoList.RemoveAt(0);
             }
@@ -112,11 +101,6 @@ namespace RunCat365
                 Average = gpuInfoList.Average(x => x.Average),
                 Maximum = gpuInfoList.Max(x => x.Maximum)
             };
-        }
-
-        internal void Close()
-        {
-            counters?.Close();
         }
     }
 }

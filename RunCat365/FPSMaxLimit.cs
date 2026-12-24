@@ -50,6 +50,12 @@ namespace RunCat365
             };
         }
 
+        internal static float GetFrameInterval(this FPSMaxLimit fpsMaxLimit, float load)
+        {
+            var speed = 1.0f + load / 100.0f * (20.0f * fpsMaxLimit.GetRate() - 1.0f);
+            return 500.0f / speed;
+        }
+
         internal static bool TryParse([NotNullWhen(true)] string? value, out FPSMaxLimit result)
         {
             FPSMaxLimit? nullableResult = value switch

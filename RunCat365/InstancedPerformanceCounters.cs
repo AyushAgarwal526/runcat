@@ -18,106 +18,40 @@ namespace RunCat365
 {
     internal abstract class InstancedPerformanceCounters
     {
-        private readonly Dictionary<string, PerformanceCounter> countersByInstance = [];
+        private Dictionary<string, CounterSample> lastSamples = [];
 
         protected abstract string CategoryName { get; }
         protected abstract string CounterName { get; }
 
         protected virtual bool ShouldIncludeInstance(string instanceName) => true;
 
-        internal int Count => countersByInstance.Count;
-
         protected bool TryInitialize()
         {
-            try
-            {
-                _ = new PerformanceCounterCategory(CategoryName);
-            }
-            catch
-            {
-                return false;
-            }
-
-            RefreshInstances();
-            return Count != 0;
-        }
-
-        internal void RefreshInstances()
-        {
-            string[] currentInstanceNames;
-            try
-            {
-                var category = new PerformanceCounterCategory(CategoryName);
-                currentInstanceNames = category.GetInstanceNames()
-                    .Where(ShouldIncludeInstance)
-                    .ToArray();
-            }
-            catch (Exception exception) when (IsExpectedCounterException(exception))
-            {
-                Debug.WriteLine($"{GetType().Name}.RefreshInstances failed: {exception.Message}");
-                return;
-            }
-
-            var currentSet = new HashSet<string>(currentInstanceNames, StringComparer.Ordinal);
-            var staleInstances = countersByInstance.Keys
-                .Where(name => !currentSet.Contains(name))
-                .ToList();
-            foreach (var instanceName in staleInstances)
-            {
-                countersByInstance[instanceName].Close();
-                countersByInstance.Remove(instanceName);
-            }
-
-            foreach (var instanceName in currentInstanceNames)
-            {
-                if (countersByInstance.ContainsKey(instanceName)) continue;
-                PerformanceCounter? counter = null;
-                try
-                {
-                    counter = new PerformanceCounter(CategoryName, CounterName, instanceName);
-                    _ = counter.NextValue();
-                    countersByInstance[instanceName] = counter;
-                    counter = null;
-                }
-                catch (Exception exception) when (IsExpectedCounterException(exception))
-                {
-                    Debug.WriteLine($"{GetType().Name}: failed to create counter for {instanceName}: {exception.Message}");
-                }
-                finally
-                {
-                    counter?.Close();
-                }
-            }
+            _ = ReadValues();
+            return lastSamples.Count != 0;
         }
 
         internal List<float> ReadValues()
         {
-            var values = new List<float>(countersByInstance.Count);
-            var deadInstances = new List<string>();
-            foreach (var pair in countersByInstance)
+            try
             {
-                try
-                {
-                    values.Add(pair.Value.NextValue());
-                }
-                catch (Exception exception) when (IsExpectedCounterException(exception))
-                {
-                    Debug.WriteLine($"{GetType().Name}: counter {pair.Key} failed: {exception.Message}");
-                    deadInstances.Add(pair.Key);
-                }
+                var category = new PerformanceCounterCategory(CategoryName).ReadCategory();
+                var samples = category[CounterName]?.Values
+                    .Cast<InstanceData>()
+                    .Where(instance => ShouldIncludeInstance(instance.InstanceName))
+                    .ToDictionary(instance => instance.InstanceName, instance => instance.Sample) ?? [];
+                var values = samples
+                    .Where(pair => lastSamples.ContainsKey(pair.Key))
+                    .Select(pair => CounterSample.Calculate(lastSamples[pair.Key], pair.Value))
+                    .ToList();
+                lastSamples = samples;
+                return values;
             }
-            foreach (var instanceName in deadInstances)
+            catch (Exception exception) when (IsExpectedCounterException(exception))
             {
-                countersByInstance[instanceName].Close();
-                countersByInstance.Remove(instanceName);
+                Debug.WriteLine($"{GetType().Name}.ReadValues failed: {exception.Message}");
+                return [];
             }
-            return values;
-        }
-
-        internal void Close()
-        {
-            foreach (var counter in countersByInstance.Values) counter.Close();
-            countersByInstance.Clear();
         }
 
         private static bool IsExpectedCounterException(Exception exception)

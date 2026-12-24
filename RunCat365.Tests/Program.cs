@@ -1,0 +1,68 @@
+// Copyright 2025 Takuto Nakamura
+//
+//    Licensed under the Apache License, Version 2.0 (the "License");
+//    you may not use this file except in compliance with the License.
+//    You may obtain a copy of the License at
+//
+//        http://www.apache.org/licenses/LICENSE-2.0
+//
+//    Unless required by applicable law or agreed to in writing, software
+//    distributed under the License is distributed on an "AS IS" BASIS,
+//    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+//    See the License for the specific language governing permissions and
+//    limitations under the License.
+
+using RunCat365;
+using System.Diagnostics;
+
+foreach (var limit in Enum.GetValues<FPSMaxLimit>())
+{
+    var intervals = Enumerable.Range(0, 101).Select(load => limit.GetFrameInterval(load)).ToList();
+    Check(intervals.Zip(intervals.Skip(1)).All(pair => pair.Second < pair.First), $"{limit} gets faster with every 1% of load");
+    Check(Math.Abs(1000f / intervals[100] - 40f * limit.GetRate()) < 0.01f, $"{limit} reaches its limit at 100%");
+}
+
+var detector = new HighCPUDetector();
+Check(CountAlerts(95, 29) == 0, "No alert before 30 high samples");
+Check(CountAlerts(95, 60) == 1, "One alert per high load episode");
+Check(CountAlerts(80, 5) + CountAlerts(95, 60) == 0, "A small dip does not alert again");
+Check(CountAlerts(60, 5) + CountAlerts(95, 60) == 1, "Alerts again after recovering");
+
+var tooltip = string.Join("\n", "CPU: 100.0%", "GPU: 100.0%", "Memory: 100%", "Network: ↑1023.99 KB/s ↓1023.99 KB/s", "Top Process: ApplicationFrameHost 100.0%");
+Check(ContextMenuManager.FitNotifyIconText(tooltip) == tooltip, $"A full tooltip fits: {tooltip.Length} characters");
+Check(ContextMenuManager.FitNotifyIconText($"{tooltip}\nTemperature: 152.3°F") == tooltip, "An overflowing tooltip drops whole lines");
+
+var processRepository = new ProcessRepository();
+processRepository.Update();
+Check(processRepository.Get() is null, "No top process before a second sample");
+var cpuRepository = new CPURepository();
+using var self = Process.GetCurrentProcess();
+var ownCPUTime = self.TotalProcessorTime;
+var stopwatch = Stopwatch.StartNew();
+Parallel.For(0, Environment.ProcessorCount / 2, new() { MaxDegreeOfParallelism = Environment.ProcessorCount / 2 }, _ =>
+{
+    while (stopwatch.ElapsedMilliseconds < 1500) { }
+});
+processRepository.Update();
+cpuRepository.Update();
+self.Refresh();
+var ownLoad = 100 * (self.TotalProcessorTime - ownCPUTime) / stopwatch.Elapsed / Environment.ProcessorCount;
+var cpuInfo = cpuRepository.Get();
+Check(cpuInfo.Total is > 45 and <= 100, $"Total CPU includes the test load: {cpuInfo.Total:f1}%");
+Check(Math.Abs(cpuInfo.User + cpuInfo.Kernel + cpuInfo.Idle - 100) < 0.1f, "User, kernel and idle add up to 100%");
+var topProcess = processRepository.Get();
+Check(topProcess?.Load > ownLoad - 3, $"Finds the busiest process: {topProcess?.Name} {topProcess?.Load:f1}%, this test {ownLoad:f1}%");
+Check(topProcess?.Name != self.ProcessName || Math.Abs(topProcess.Value.Load - ownLoad) < 3, "Matches the load Windows reports for this test");
+
+Console.WriteLine("All checks passed");
+
+int CountAlerts(float load, int sampleCount)
+{
+    return Enumerable.Range(0, sampleCount).Count(_ => detector.Update(load));
+}
+
+static void Check(bool condition, string description)
+{
+    if (!condition) throw new InvalidOperationException($"FAILED: {description}");
+    Console.WriteLine($"ok: {description}");
+}

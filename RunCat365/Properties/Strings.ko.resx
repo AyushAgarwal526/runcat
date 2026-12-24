@@ -300,4 +300,10 @@
   <data name="CustomRunner_PreviewSpeed" xml:space="preserve">
     <value>미리보기 속도:</value>
   </data>
+  <data name="SystemInfo_TopProcess" xml:space="preserve">
+    <value>상위 프로세스</value>
+  </data>
+  <data name="Message_HighCPUUsage" xml:space="preserve">
+    <value>높은 CPU 사용량</value>
+  </data>
 </root>

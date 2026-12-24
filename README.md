@@ -15,7 +15,7 @@
 [![Releases](https://img.shields.io/github/v/release/runcat-dev/RunCat365)](https://github.com/runcat-dev/RunCat365/releases)
 [![License](https://img.shields.io/github/license/runcat-dev/RunCat365)](https://github.com/runcat-dev/RunCat365/)
 
-`C#` `Win32` `.NET 9.0` `Visual Studio` `RunCat`
+`C#` `Win32` `.NET 10.0` `Visual Studio` `RunCat`
 
 ## Demo
 

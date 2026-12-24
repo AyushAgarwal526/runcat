@@ -25,6 +25,11 @@ namespace RunCat365
 
     internal static class NetworkInfoExtension
     {
+        internal static string GetDescription(this NetworkInfo networkInfo)
+        {
+            return $"{Strings.SystemInfo_Network}: ↑{FormatSpeed(networkInfo.SentSpeed)} ↓{FormatSpeed(networkInfo.ReceivedSpeed)}";
+        }
+
         internal static List<string> GenerateIndicator(this NetworkInfo networkInfo)
         {
             return [
@@ -42,22 +47,17 @@ namespace RunCat365
 
     internal class NetworkRepository
     {
-        private readonly NetworkInterface? networkInterface;
+        private NetworkInterface? networkInterface;
+        private volatile bool needsDetection = true;
         private long lastSent;
         private long lastReceived;
         private DateTime lastUpdate;
         private NetworkInfo? networkInfo;
 
-        internal bool IsAvailable => networkInterface is not null;
-
         internal NetworkRepository()
         {
-            networkInterface = GetActiveNetworkInterface();
-            if (networkInterface is null) return;
-            var stats = networkInterface.GetIPStatistics();
-            lastSent = stats.BytesSent;
-            lastReceived = stats.BytesReceived;
-            lastUpdate = DateTime.UtcNow;
+            NetworkChange.NetworkAddressChanged += (sender, e) => needsDetection = true;
+            Update();
         }
 
         private static NetworkInterface? GetActiveNetworkInterface()
@@ -90,13 +90,22 @@ namespace RunCat365
 
         internal void Update()
         {
+            var isSameInterface = true;
+            if (needsDetection)
+            {
+                needsDetection = false;
+                var activeInterface = GetActiveNetworkInterface();
+                isSameInterface = activeInterface?.Id == networkInterface?.Id;
+                networkInterface = activeInterface;
+            }
+            if (!isSameInterface) networkInfo = null;
             if (networkInterface is null) return;
             try
             {
                 var stats = networkInterface.GetIPStatistics();
                 var now = DateTime.UtcNow;
                 var elapsedSec = (now - lastUpdate).TotalSeconds;
-                if (elapsedSec > 0)
+                if (isSameInterface && elapsedSec > 0)
                 {
                     networkInfo = new NetworkInfo
                     {
@@ -110,6 +119,8 @@ namespace RunCat365
             }
             catch (NetworkInformationException)
             {
+                networkInterface = null;
+                needsDetection = true;
                 networkInfo = null;
             }
         }

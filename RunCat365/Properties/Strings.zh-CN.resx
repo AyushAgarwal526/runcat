@@ -300,4 +300,10 @@
   <data name="CustomRunner_PreviewSpeed" xml:space="preserve">
     <value>预览速度:</value>
   </data>
+  <data name="SystemInfo_TopProcess" xml:space="preserve">
+    <value>占用最高的进程</value>
+  </data>
+  <data name="Message_HighCPUUsage" xml:space="preserve">
+    <value>CPU 使用率过高</value>
+  </data>
 </root>

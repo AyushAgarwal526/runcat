@@ -11,15 +11,16 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Windows Forms application (.NET 9.0 / C#) distributed via the Microsoft Store. Runs as a system tray icon whose animation reflects system load.
+Windows Forms application (.NET 10.0 / C#) distributed via the Microsoft Store. Runs as a system tray icon whose animation reflects system load.
 
 **Top-level layout:**
 
 - `RunCat365.sln` — Main solution
 - `RunCat365/` — Main application project
+- `RunCat365.Tests/` — Console self-check: `dotnet run --project RunCat365.Tests -p:Platform=x64`
 - `WapForStore/` — Windows Application Packaging project for the Microsoft Store
 
-**Build:** Open `RunCat365.sln` in Visual Studio. Supported platforms: x64, x86, ARM64. Target framework: .NET 9.0 (Windows 10.0.26100.0).
+**Build:** Open `RunCat365.sln` in Visual Studio. Supported platforms: x64, x86, ARM64. Target framework: .NET 10.0 (Windows 10.0.26100.0).
 
 **Releasing — version numbers must be updated in two places:**
 
@@ -29,7 +30,7 @@ Windows Forms application (.NET 9.0 / C#) distributed via the Microsoft Store. R
 ## Architecture (patterns, not file lists)
 
 - **Entry point:** `Program.cs` hosts the tray application context that owns the timers, the tray icon, and the context menu.
-- **Repository pattern for system metrics:** Each metric has a `*Repository` class that produces a matching `*Info` struct (CPU / GPU / memory / storage / network / temperature). Add a new metric by adding a paired repository and info struct.
+- **Repository pattern for system metrics:** Each metric has a `*Repository` class that produces a matching `*Info` struct (CPU / GPU / memory / storage / network / temperature / top process). Add a new metric by adding a paired repository and info struct.
 - **Animation loop:** A 1-second fetch timer refreshes the `*Info` structs; a separate animate timer advances frames at a rate derived from the `SpeedSource` setting. Theme-aware icon recoloring lives in `BitmapExtension`.
 - **Custom runners:** User-defined animations are loaded from `profiles.json` and managed by the `CustomRunner*` classes; the active profile is stored in the `CustomRunnerName` setting.
 - **EndlessGame:** Mini-game living in `EndlessGameForm` and its collaborator classes.

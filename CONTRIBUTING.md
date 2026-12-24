@@ -81,7 +81,7 @@ To suggest a new feature:
 
 ### Before Opening a Pull Request
 
-- **.NET 9.0** is required.
+- **.NET 10.0** is required.
 - All code must be written in **English**.  
   Use the localization system for user-facing text in other languages.
   If you use Claude Code, the `.claude/skills/add-locale` skill walks through every file that needs updating when introducing a new locale.
